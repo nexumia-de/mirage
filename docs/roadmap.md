@@ -26,6 +26,8 @@ for navigation tests.
 
 # M0 – Scaffold and the way into GeoClue
 
+[Milestone M0](https://github.com/nexumia-de/mirage/milestone/1)
+
 **Goal**: an empty but installable app, and a verified way for a
 Flatpak to feed GeoClue on the phone.
 
@@ -36,6 +38,8 @@ setup and the Flatpak permissions, verified on the phone with GNOME
 Maps showing a hand-written NMEA position.
 
 # M1 – A fixed position
+
+[Milestone M1](https://github.com/nexumia-de/mirage/milestone/2)
 
 **Goal**: pick a place on the map and every location app on the device
 shows it until Stop.
@@ -48,6 +52,8 @@ shown next to the simulated one; saved places.
 
 # M2 – Tracks for navigation tests
 
+[Milestone M2](https://github.com/nexumia-de/mirage/milestone/3)
+
 **Goal**: drive a GPX track or a drawn route through the location
 service at a chosen speed, to test turn-by-turn navigation.
 
@@ -58,6 +64,8 @@ map; playback bar at the bottom (thumb reach); optional GPS noise and
 signal loss; command line control for scripted tests.
 
 # M3 – First release
+
+[Milestone M3](https://github.com/nexumia-de/mirage/milestone/4)
 
 **Goal**: version 0.1.0 installable from the shared repository.
 
