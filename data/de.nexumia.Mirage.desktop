@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Location Simulator
+GenericName=Location Simulator
+Comment=Simulate a position or a track for testing location apps
+Exec=mirage
+Icon=de.nexumia.Mirage
+Terminal=false
+Categories=GTK;Development;Debugger;
+Keywords=mirage;location;gps;gnss;fake;mock;simulate;spoof;track;gpx;nmea;navigation;geoclue;
+StartupNotify=true
+X-Purism-FormFactor=Workstation;Mobile;

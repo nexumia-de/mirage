@@ -1,0 +1,97 @@
+"""The application: actions, style sheet, "Report a Problem…" and the
+About dialog."""
+import logging
+import os
+from pathlib import Path
+
+import gi
+
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import Adw, Gdk, Gio, Gtk  # noqa: E402
+
+from mirage import (APP_ID, NAME, NIGHTLY, REPO, REPO_URL,  # noqa: E402
+                    SUPPORT_URL, VERSION_LABEL)
+
+log = logging.getLogger("mirage")
+
+
+class Application(Adw.Application):
+    def __init__(self):
+        super().__init__(application_id=APP_ID)
+        self.settings_store = None
+        for name, callback in (("about", self._on_about),
+                               ("preferences", self._on_preferences),
+                               ("quit", self._on_quit)):
+            action = Gio.SimpleAction.new(name, None)
+            action.connect("activate", callback)
+            self.add_action(action)
+        self.set_accels_for_action("app.quit", ["<Control>q"])
+        self.set_accels_for_action("app.preferences", ["<Control>comma"])
+
+    def do_startup(self):
+        Adw.Application.do_startup(self)
+        display = Gdk.Display.get_default()
+        css = Gtk.CssProvider()
+        css.load_from_path(str(Path(__file__).with_name("style.css")))
+        Gtk.StyleContext.add_provider_for_display(
+            display, css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        # The app's symbolic icon, also when run from the source tree.
+        icons = Path(__file__).resolve().parent.parent / "data" / "icons"
+        if icons.is_dir():
+            Gtk.IconTheme.get_for_display(display).add_search_path(str(icons))
+        from phosh_toolkit import feedback, style
+
+        from mirage import settings
+        self.settings_store = settings.Store()
+        style.apply(self.settings_store.load().style)
+        # "Report a Problem…" (phosh-toolkit docs/feedback.md).
+        feedback.install(self, repo=REPO, app_name=NAME, version=VERSION_LABEL)
+
+    def do_activate(self):
+        from mirage.window import Window
+        window = self.props.active_window
+        if window is None:
+            window = Window(self, self.settings_store)
+            if NIGHTLY:
+                window.add_css_class("devel")
+        window.present()
+
+    def _window(self):
+        return self.props.active_window
+
+    def _on_quit(self, *_):
+        self.quit()
+
+    def _on_preferences(self, *_):
+        window = self._window()
+        if window:
+            from mirage.preferences import PreferencesDialog
+            PreferencesDialog(window).present(window)
+
+    def _on_about(self, *_):
+        self.about_dialog().present(self._window())
+
+    def about_dialog(self):
+        from phosh_toolkit import feedback
+        dialog = Adw.AboutDialog(
+            application_name=NAME,
+            application_icon=APP_ID,
+            version=VERSION_LABEL,
+            developer_name="suitably",
+            website=REPO_URL,
+            issue_url=feedback.issue_url(REPO, VERSION_LABEL),
+            license_type=Gtk.License.AGPL_3_0,
+            comments="A simulated position or track for testing "
+                     "location and navigation apps.",
+        )
+        dialog.add_link("Support Development", SUPPORT_URL)
+        return dialog
+
+
+def main(argv):
+    # MIRAGE_DEBUG=1 logs more.
+    logging.basicConfig(format="mirage: %(name)s: %(message)s")
+    if os.environ.get("MIRAGE_DEBUG"):
+        log.setLevel(logging.DEBUG)
+    return Application().run(argv)

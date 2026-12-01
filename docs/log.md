@@ -1,0 +1,4 @@
+# Directory Update Log
+
+## 2026-12-01
+* **Update**: App scaffolded from the toolkit skeleton: package `mirage` (window with a start page in one navigation view, preferences with the style choice, About dialog with "Support Development", "Report a Problem…"), meson build with the nightly profile, desktop file and CC0 metainfo (no release yet), own full-colour and symbolic icon, Flatpak manifest `de.nexumia.Mirage.yml` (no network, phosh-toolkit v0.9.1), workflows (Flatpak with release and nightly to phosh-apps, release, tests, update check), Dependabot, ruleset, `release.toml`, pre-commit hooks. New: [GeoClue](geoclue.md) with the options checked in GeoClue's `geoclue.conf.in`, [roadmap](roadmap.md), [features](features.md), [visual design](design.md) (accent `#a94f0b`), [decisions](decisions/index.md) on name, language and licence.

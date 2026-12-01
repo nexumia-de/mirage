@@ -1,0 +1,51 @@
+id: de.nexumia.Mirage
+runtime: org.gnome.Platform
+runtime-version: '51'
+sdk: org.gnome.Sdk
+command: mirage
+finish-args:
+  - --share=ipc
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --device=dri
+  # How the simulated position reaches GeoClue (socket, network or a host
+  # helper) is decided in docs/geoclue.md; the permissions it needs are
+  # added together with that code.
+cleanup:
+  - /include
+  - /lib/pkgconfig
+  - /share/gir-1.0
+  - '*.a'
+  - '*.la'
+# Every module pins exact versions and checksums. x-checker-data lets
+# flatpak-external-data-checker propose updates (weekly, see
+# .github/workflows/update-check.yml); every module installs its licence
+# texts into /app/share/licenses/<app id>/<module>/, which CI checks.
+# Inventory with licences: docs/dependencies.md.
+modules:
+  # Shared code: settings, style, feedback (phosh-toolkit
+  # docs/shared-connection.md), next to Mirage's package in site-packages.
+  - name: phosh-toolkit
+    buildsystem: simple
+    build-commands:
+      - install -Dm644 -t "$(python3 -c 'import sysconfig; print(sysconfig.get_path("purelib", vars={"base":"/app"}))')/phosh_toolkit" lib/phosh_toolkit/*.py
+      - install -Dm644 -t /app/share/licenses/$FLATPAK_ID/phosh-toolkit LICENSE
+    sources:
+      - type: git
+        url: https://github.com/nexumia-de/phosh-toolkit.git
+        tag: v0.9.1
+        commit: 7dc374834e1afcb4c8ec6e00281640cb3bccb1ec
+        x-checker-data:
+          type: git
+          tag-pattern: ^v([\d.]+)$
+
+  - name: mirage
+    buildsystem: meson
+    sources:
+      - type: dir
+        path: .
+        skip:
+          - build-dir
+          - repo
+          - tests
+          - .phosh-toolkit

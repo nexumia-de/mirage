@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>de.nexumia.Mirage</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>AGPL-3.0-or-later</project_license>
+  <name>Location Simulator</name>
+  <summary>Simulate a position or a track for testing location apps</summary>
+  <description>
+    <p>
+      Location Simulator gives the apps on your Phosh phone or desktop a
+      position you choose instead of the real one: a fixed place picked
+      on a map, or a GPX track driven at the speed you set, to test maps
+      and turn-by-turn navigation without leaving your desk.
+    </p>
+    <p>
+      This first version is only the empty app; the simulation comes
+      next. Feeding the system's location service needs a one-time setup
+      on the device, which the app will explain.
+    </p>
+  </description>
+  <developer id="de.nexumia">
+    <name>suitably</name>
+  </developer>
+  <url type="homepage">https://github.com/nexumia-de/mirage</url>
+  <url type="bugtracker">https://github.com/nexumia-de/mirage/issues</url>
+  <url type="vcs-browser">https://github.com/nexumia-de/mirage</url>
+  <url type="donation">https://liberapay.com/suitably</url>
+  <launchable type="desktop-id">de.nexumia.Mirage.desktop</launchable>
+  <content_rating type="oars-1.1"/>
+  <branding>
+    <color type="primary" scheme_preference="light">#f6e0cc</color>
+    <color type="primary" scheme_preference="dark">#4a2306</color>
+  </branding>
+  <categories>
+    <category>Development</category>
+    <category>Debugger</category>
+  </categories>
+  <recommends>
+    <display_length compare="ge">360</display_length>
+  </recommends>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+    <control>touch</control>
+  </supports>
+  <releases/>
+</component>

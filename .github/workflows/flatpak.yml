@@ -1,0 +1,22 @@
+name: Flatpak
+on:
+  push:
+    branches: [main]
+    # v<version> publishes the stable app (phosh-toolkit docs/flatpak-workflow.md).
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+jobs:
+  flatpak:
+    permissions:
+      contents: write
+    uses: nexumia-de/phosh-toolkit/.github/workflows/flatpak.yml@7dc374834e1afcb4c8ec6e00281640cb3bccb1ec # v0.9.1
+    with:
+      manifest: de.nexumia.Mirage.yml
+      # Tags publish Location Simulator, every push to main publishes Location Simulator (Nightly);
+      # nexumia-de/phosh-apps serves both (phosh-toolkit docs/flatpak-workflow.md).
+      release: true
+      nightly: true
+      publish-repo: nexumia-de/phosh-apps
+    secrets:
+      PUBLISH_TOKEN: ${{ secrets.PUBLISH_TOKEN }}

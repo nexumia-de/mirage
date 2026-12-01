@@ -1,0 +1,29 @@
+---
+type: Concept
+title: Owner checks
+description: What only the owner can do for Mirage - repository settings, secrets, the phone, other repositories - as one checklist.
+tags: [owner, checklist, device]
+generated: { by: claude-code/2.1.333, at: 2026-12-01T07:30:00Z }
+---
+
+Tick an item off by deleting it; results go into the concept file
+named in the item.
+
+# Repository
+
+- [ ] Import `.github/rulesets/main.json` (Settings → Rules → Rulesets
+  → Import) once the first pull request has run the checks
+  ([branch protection](../../phosh-toolkit/docs/branch-protection.md)).
+- [ ] Add the secrets `PUBLISH_TOKEN` (release and nightly publishing)
+  and `UPDATE_TOKEN` (update check), as in the other app repositories.
+- [ ] Create the labels and milestones if an agent could not.
+
+# Phone
+
+- [ ] M0: run the GeoClue experiment from the M0 issue and write the
+  results into [GeoClue](geoclue.md).
+
+# Other repositories
+
+- [ ] After the first release: add `nexumia-de/mirage` to
+  phosh-apps' `apps.txt`.

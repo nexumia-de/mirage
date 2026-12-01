@@ -1,0 +1,10 @@
+# Release automation: changelog fragments, release pull request and
+# screenshots (phosh-toolkit docs/releases.md).
+metainfo = "data/de.nexumia.Mirage.metainfo.xml"
+version-files = ["meson.build", "mirage/__init__.py"]
+
+# Shots with recorded tracks, never live data, come with the demo data
+# (milestone M3).
+[[screenshots.shot]]
+name = "main"
+caption = "The start page"

@@ -1,0 +1,14 @@
+/* Mirage's look on top of stock libadwaita (docs/design.md). Colours
+   only through libadwaita's variables; the accent is Mirage's desert
+   amber. */
+
+/* libadwaita 1.5 (host previews) reads named colours. */
+@define-color accent_bg_color #a94f0b;
+@define-color accent_fg_color #ffffff;
+@define-color accent_color #a94f0b;
+
+/* libadwaita 1.6+ derives the accent text colour from these. */
+:root {
+  --accent-bg-color: #a94f0b;
+  --accent-fg-color: #ffffff;
+}
