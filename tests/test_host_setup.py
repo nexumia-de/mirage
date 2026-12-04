@@ -57,3 +57,15 @@ def test_explain_points_at_the_setup(monkeypatch, tmp_path):
     assert "Host Setup" in host_setup.explain(OSError("x"))
     monkeypatch.setattr(host_setup, "SOCKET_DIR", str(tmp_path))
     assert host_setup.explain(OSError("disk full")) == "disk full"
+
+
+def test_exclusive_turns_off_the_other_sources():
+    conf = configparser.ConfigParser()
+    conf.read_string(host_setup.conf(exclusive=True))
+    for section in ("ip", "wifi", "3g", "cdma", "static-source",
+                    "modem-gps"):
+        assert conf[section]["enable"] == "false"
+    assert conf["network-nmea"]["enable"] == "true"
+    assert "[ip]" not in host_setup.install_script("u")
+    assert "[ip]" in host_setup.install_script("u", exclusive=True)
+    assert "[ip]" in host_setup.install_command(exclusive=True)

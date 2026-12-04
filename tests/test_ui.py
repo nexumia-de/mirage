@@ -282,3 +282,11 @@ def test_command_line_position_track_and_stop(app, window, tmp_path):
         app.run_command(cli.parse(["--track", "missing"]))
     app.run_command(cli.parse(["--stop"]))
     assert not app.simulation.running
+
+
+def test_setup_exclusive_switch_changes_the_one_line(window):
+    from mirage.setup_page import SetupPage
+    page = SetupPage(window)
+    assert "[ip]" not in page.line_row.get_title()
+    page.exclusive.set_active(True)
+    assert "[ip]" in page.line_row.get_title()

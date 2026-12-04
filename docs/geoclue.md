@@ -144,12 +144,27 @@ OpenRC or systemd), exported with `--filesystem=/var/lib/mirage`. Mirage
 sets the socket to mode 666 so GeoClue's user can connect; it never
 reads what a client sends.
 
+# The real area before the first simulated fix
+
+On the phone, GeoClue first handed `where-am-i` a cached IP location
+(about 25 km, the owner's real area) and only then Mirage's fix. A new
+client gets the locator's last location at once, before the NMEA source
+has connected (`start_source` sets a source's existing location
+first)[^locator]. An app that takes only the first fix sees the real
+area. The setup page therefore offers **Only the Simulated Position**,
+which also sets `enable=false` for `[ip]`, `[wifi]`, `[3g]`, `[cdma]`
+and `[static-source]`; the phone then has no position while Mirage does
+not simulate.
+
 # Still to confirm on the phone
 
 These need postmarketOS on the phone ([owner checks](owner-checks.md)):
 
 1. Done: GeoClue 2.8.2 with the NMEA source; the setup ran with `sudo`.
-2. GNOME Maps shows the simulated point, and the "apps get" line in
-   Mirage matches it.
+2. Done for GeoClue itself (2026-12-04, test feeder from
+   `mirage.feeder`): `where-am-i` got 52.516275, 13.377704, accuracy 3 m,
+   description "GPS GGA+RMC", about once a second, with no permission
+   prompt; GeoClue logged no NMEA errors; the socket was removed on stop.
+   Open: GNOME Maps showing the point, the app's own "apps get" line.
 3. After Stop and 30 s the device falls back to Wi-Fi or cell
    positions; after the undo command and a restart the GPS works again.

@@ -33,13 +33,25 @@ class SetupPage(Adw.NavigationPage):
                         "a terminal with the command below, then restart "
                         "Location Simulator. Use doas instead of sudo if "
                         "there is no sudo.")
+        self.exclusive = Adw.SwitchRow(
+            title="Only the Simulated Position",
+            subtitle="Also turn off IP, Wi-Fi and cell positions, which can "
+                     "show your real area before the first simulated one. "
+                     "Then the phone has no position while not simulating.")
+        steps.add(self.exclusive)
         steps.add(self._save_row(
             "Save Setup File…", host_setup.INSTALL_FILE,
-            host_setup.install_script))
+            lambda: host_setup.install_script(
+                exclusive=self.exclusive.get_active())))
         steps.add(self._command_row(f"sudo sh ~/{host_setup.INSTALL_FILE}"))
         line = Adw.ExpanderRow(title="As One Line",
                                subtitle="For a terminal you can paste into")
-        line.add_row(self._command_row(host_setup.install_command()))
+        self.line_row = self._command_row(
+            lambda: host_setup.install_command(self.exclusive.get_active()))
+        line.add_row(self.line_row)
+        self.exclusive.connect(
+            "notify::active", lambda *_: self.line_row.set_title(
+                host_setup.install_command(self.exclusive.get_active())))
         steps.add(line)
         page.add(steps)
 
@@ -67,7 +79,9 @@ class SetupPage(Adw.NavigationPage):
         self.refresh()
 
     def _command_row(self, command):
-        row = Adw.ActionRow(title=command, title_selectable=True,
+        """`command`: the text, or a callable giving the current text."""
+        text = command() if callable(command) else command
+        row = Adw.ActionRow(title=text, title_selectable=True,
                             use_markup=False,
                             css_classes=["monospace"])
         copy = Gtk.Button(icon_name="edit-copy-symbolic",
@@ -104,7 +118,8 @@ class SetupPage(Adw.NavigationPage):
         self.window.toast(f"Saved {file.get_basename()}")
 
     def _on_copy(self, _button, command):
-        Gdk.Display.get_default().get_clipboard().set(command)
+        text = command() if callable(command) else command
+        Gdk.Display.get_default().get_clipboard().set(text)
         self.window.toast("Copied")
 
     def refresh(self):

@@ -23,6 +23,25 @@ nmea-socket={SOCKET_PATH}
 [modem-gps]
 enable=false
 """
+# Optional: also turn off the sources that would report the real area
+# before the first simulated fix. Seen on the owner's phone: GeoClue
+# first handed out a cached IP location (25 km) before Mirage's fix.
+EXCLUSIVE = """\
+[ip]
+enable=false
+[wifi]
+enable=false
+[3g]
+enable=false
+[cdma]
+enable=false
+[static-source]
+enable=false
+"""
+
+
+def conf(exclusive=False):
+    return CONF + (EXCLUSIVE if exclusive else "")
 
 
 class State(Enum):
@@ -55,7 +74,7 @@ def user_name():
     return getpass.getuser()
 
 
-def install_script(user=None):
+def install_script(user=None, exclusive=False):
     user = user or user_name()
     return f"""\
 #!/bin/sh
@@ -65,7 +84,7 @@ set -e
 install -d -m 0755 -o {shlex.quote(user)} {SOCKET_DIR}
 mkdir -p {os.path.dirname(CONF_PATH)}
 cat > {CONF_PATH} <<'EOF'
-{CONF}EOF
+{conf(exclusive)}EOF
 {RESTART}
 echo "Done. Restart Location Simulator."
 """
@@ -91,12 +110,12 @@ def explain(error):
     return getattr(error, "message", None) or str(error)
 
 
-def install_command():
+def install_command(exclusive=False):
     """The same as one shell line, for a terminal with a clipboard."""
-    conf = CONF.replace("\n", "\\n")
+    text = conf(exclusive).replace("\n", "\\n")
     return (f'sudo sh -c "install -d -m 0755 -o $USER {SOCKET_DIR}'
             f' && mkdir -p {os.path.dirname(CONF_PATH)}'
-            f" && printf '{conf}' > {CONF_PATH}"
+            f" && printf '{text}' > {CONF_PATH}"
             f' && ({RESTART})"')
 
 
