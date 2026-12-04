@@ -1,0 +1,106 @@
+"""The simulation shows a notification with Stop while it runs and
+withdraws it on stop; no GTK."""
+import pytest
+
+from mirage import places
+from mirage.simulation import NOTIFICATION_ID, STOP_ACTION, Simulation
+
+
+class FakeApp:
+    def __init__(self):
+        self.shown = {}
+
+    def send_notification(self, id, notification):
+        self.shown[id] = notification
+
+    def withdraw_notification(self, id):
+        self.shown.pop(id, None)
+
+
+@pytest.fixture
+def simulation(tmp_path):
+    simulation = Simulation(FakeApp(), path=str(tmp_path / "nmea.sock"))
+    yield simulation
+    simulation.stop()
+
+
+def test_notification_while_running(simulation):
+    changes = []
+    simulation.connect("changed", lambda *_: changes.append(1))
+    simulation.start(52.5, 13.4)
+    assert simulation.running
+    assert NOTIFICATION_ID in simulation.app.shown
+    simulation.move(48.1, 11.6)
+    assert simulation.feeder.fix.latitude == 48.1
+    assert simulation.feeder.fix.speed == 0.0
+    simulation.stop()
+    assert not simulation.running
+    assert simulation.app.shown == {}
+    assert len(changes) == 3
+
+
+def test_stop_action_name_matches_the_app_action():
+    from mirage.main import Application
+    assert STOP_ACTION == "app.stop-simulation"
+    assert Application().lookup_action("stop-simulation") is not None
+
+
+def test_accuracy_change_reaches_the_running_feed(simulation):
+    simulation.start(1.0, 2.0)
+    simulation.set_accuracy(50)
+    assert simulation.feeder.fix.accuracy == 50
+
+
+def test_places_add_remove_and_undo_in_place():
+    store = places.Store()
+    store.add(places.place("A", 1.0, 2.0))
+    store.add(places.place("B", 3.0, 4.0))
+    removed = store.remove(0)
+    assert [p["name"] for p in store.load().items] == ["B"]
+    store.add(removed, 0)
+    assert [p["name"] for p in store.load().items] == ["A", "B"]
+
+
+def test_track_plays_through_the_feeder_each_tick(simulation):
+    from mirage import gpx
+    from mirage.playback import Playback
+    track = gpx.Track("Drive", [gpx.Point(52.0, 13.0),
+                                gpx.Point(52.01, 13.0)])
+    ticks = []
+    simulation.connect("tick", lambda *_: ticks.append(1))
+    simulation.play(Playback(track, speed=100))
+    assert simulation.running and NOTIFICATION_ID in simulation.app.shown
+    first = simulation.feeder.source()
+    second = simulation.feeder.source()
+    assert second.latitude > first.latitude
+    assert first.speed == 100 and round(first.heading) == 0
+    assert len(ticks) == 2
+    simulation.move(1.0, 2.0)            # a tap does not move a playing track
+    assert simulation.feeder.source is not None
+    simulation.stop()
+    assert simulation.playback is None and simulation.feeder.source is None
+
+
+def test_feeder_sends_nothing_while_signal_is_lost(tmp_path):
+    import socket
+    from gi.repository import GLib
+    from mirage import nmea
+    from mirage.feeder import Feeder
+    feeder = Feeder(str(tmp_path / "s.sock"), interval_ms=20)
+    fixes = iter([None, None, nmea.Fix(1.0, 2.0)] + [None] * 1000)
+    feeder.source = lambda: next(fixes)
+    feeder.start(None)
+    client = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    client.connect(feeder.path)
+    client.setblocking(False)
+    data = b""
+    context = GLib.MainContext.default()
+    deadline = GLib.get_monotonic_time() + 2_000_000
+    while data.count(b"$GPRMC") < 1 and GLib.get_monotonic_time() < deadline:
+        context.iteration(False)
+        try:
+            data += client.recv(4096)
+        except BlockingIOError:
+            pass
+    feeder.stop()
+    assert data.count(b"$GPGGA") == 1

@@ -16,15 +16,15 @@ Change history is in [log.md](log.md).
 
 # Design
 
-* [GeoClue as the way in](geoclue.md) - How a simulated position reaches apps (NMEA socket, network NMEA, static file), what the Flatpak sandbox allows, open questions.
-* [Visual design](design.md) - Stock libadwaita with the desert-amber accent, the planned screens and thumb reach.
+* [GeoClue as the way in](geoclue.md) - How a simulated position reaches apps, verified in GeoClue's source: the NMEA socket, the sentences and fields read, accuracy from HDOP, source priority, where the socket lives, what the phone must confirm.
+* [Visual design](design.md) - Stock libadwaita with the desert-amber accent, the screens and thumb reach.
 
 # Development
 
 * [Development environment](dev-environment.md) - Commands that work in the cloud container, Python version, hosts.
-* [Bundled dependencies](dependencies.md) - phosh-toolkit's package in the Flatpak, with licence and licence files.
+* [Bundled dependencies](dependencies.md) - phosh-toolkit's package, libshumate and protobuf-c in the Flatpak, with licences and licence files.
 * [Owner checks](owner-checks.md) - What only the owner can do (phone, secrets, other repositories).
 
 # Decision records
 
-* [Decisions](decisions/index.md) - Name, language, licence.
+* [Decisions](decisions/index.md) - Name, language, licence, the way into GeoClue.

@@ -12,3 +12,23 @@
   --accent-bg-color: #a94f0b;
   --accent-fg-color: #ffffff;
 }
+
+/* Map markers: the simulated point filled in the accent, the position
+   GeoClue reports to apps as a ring, so both stay visible on top of
+   each other. */
+.mirage-point {
+  border-radius: 9999px;
+  /* Named colours first for libadwaita 1.5 hosts, as above. */
+  background-color: @accent_bg_color;
+  background-color: var(--accent-bg-color);
+  border: 3px solid @accent_fg_color;
+  border: 3px solid var(--accent-fg-color);
+}
+
+.mirage-reported {
+  border-radius: 9999px;
+  border: 4px solid @accent_color;
+  border: 4px solid var(--accent-color);
+  min-width: 30px;
+  min-height: 30px;
+}

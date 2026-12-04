@@ -8,12 +8,36 @@ and the desktop: give the apps on your device a position you choose, a
 fixed place picked on a map or a GPX track played back at the speed you
 set, to test maps and turn-by-turn navigation without going outside.
 
-Status: milestone M0. The app is scaffolded but does nothing yet. How
-the simulated position reaches the system's location service (GeoClue)
-from inside the Flatpak sandbox is being verified first, see
-[docs/geoclue.md](docs/geoclue.md), the
-[milestones](https://github.com/nexumia-de/mirage/milestones) and
+Status: a fixed position and tracks work (GPX import, drawn routes,
+playback at a set speed or in real time, noise and signal loss, command
+line control); confirmed on the phone step by step. Plan:
+[milestones](https://github.com/nexumia-de/mirage/milestones),
 [docs/roadmap.md](docs/roadmap.md).
+
+Scripted tests:
+
+```sh
+mirage --play drive.gpx --speed 50 --loop
+```
+
+```sh
+mirage --stop
+```
+
+## Setup on the phone
+
+Apps get their position from GeoClue, and a Flatpak cannot change
+GeoClue's settings. Once, the app shows a command under
+Menu → Host Setup that points GeoClue at Location Simulator; run it in
+a terminal and restart the phone. While this setting is in place the
+phone's own GPS is not used; the same page shows the command that
+undoes it. Why it works this way: [docs/geoclue.md](docs/geoclue.md).
+
+## Privacy
+
+Positions and saved places stay on the device. The map loads tiles
+from OpenStreetMap, which sees the area you look at; nothing else is
+sent anywhere.
 
 ## Support
 
@@ -31,7 +55,7 @@ next to it:
 
 ```sh
 git clone https://github.com/nexumia-de/phosh-toolkit.git
-git clone https://github.com/nexumia-de/mirage.git
+git clone --recurse-submodules https://github.com/nexumia-de/mirage.git
 bash phosh-toolkit/setup.sh
 ```
 

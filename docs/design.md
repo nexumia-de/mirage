@@ -1,7 +1,7 @@
 ---
 type: Concept
 title: Visual design
-description: Stock libadwaita with Mirage's desert-amber accent, why amber, the planned screens at 360 px and on the desktop.
+description: Stock libadwaita with Mirage's desert-amber accent, why amber, the screens at 360 px and on the desktop, the map markers.
 tags: [design, accent, adaptive, libadwaita]
 resource: ../mirage/style.css
 generated: { by: claude-code/2.1.333, at: 2026-12-01T07:30:00Z }
@@ -28,13 +28,25 @@ sand; and it differs from the other apps' accents: Nauta teal
 `#127a8a`, Ephyra blue `#00a4dc`, Pulsus red `#c6345a`, Vestigia
 violet `#6741d9` (from Vestigia's design notes, 2026-11-16).
 
-# Screens (planned)
+# Screens
 
 | Screen | Narrow (≤ 600 sp) | Wide |
 |---|---|---|
-| Map | Full-height map; the simulated point and the reported one as markers; Start/Stop and playback in a bottom bar | Same, with saved places and tracks in a sidebar |
-| Setup | Pushed page: what is missing, the command with a copy button, Check Again | Same |
-| Places, tracks | Pushed pages with lists; delete with Undo | Sidebar |
+| Map (root) | Full-height map; a banner with Set Up while the host setup is missing; bottom bar with the status line, Enter Coordinates, Save Place and a wide Start/Stop pill | Same, the bottom bar clamped to 600 px |
+| Setup | Pushed page: why, the command with Copy, the state with Check Again, the undo command | Same |
+| Saved places | Pushed page; tap to go there, delete with Undo | Same |
+| Tracks | Pushed page: Import GPX File…, Draw a Route, saved tracks (length, duration); tap to select, delete with Undo | Same |
+| Map with a track | The track as an accent line, fitted; the playback bar replaces the point bar: name and Close, progress (seek) with time, speed drop-down, Loop toggle, a wide Play/Pause/Resume pill, Stop | Same, clamped to 600 px |
+| Drawing a route | Taps add points to the line; bar with Remove Last Point, Cancel, Save Route | Same |
+| Coordinates, place name | `AdwAlertDialog` with one entry, the button enabled only for valid input | Same |
 
-The start page of the scaffold is an `AdwStatusPage` in the window's
-only `AdwNavigationView`.
+Header bar: Saved Places and Tracks (start), main menu with Host Setup (end).
+Zoom by pinch or scroll; the zoom buttons are hidden because they would
+sit under the banner.
+
+# Map markers
+
+The simulated point is a filled accent dot with a light border
+(`.mirage-point`); the position GeoClue reports to apps is a larger
+accent ring (`.mirage-reported`), so both stay visible when they
+match. The status line carries the same information as text.

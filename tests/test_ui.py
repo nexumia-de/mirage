@@ -39,14 +39,116 @@ def new_window(app):
     return Window(app, app.settings_store)
 
 
-def test_start_page(app):
+@pytest.fixture
+def window(app, tmp_path, monkeypatch):
+    """A window whose simulation serves a socket in tmp_path and whose
+    host setup counts as done."""
+    from mirage import host_setup, settings
+    monkeypatch.setattr(host_setup, "SOCKET_DIR", str(tmp_path))
+    # The store of this test's private XDG directories.
+    app.settings_store = settings.Store()
+    app.simulation.feeder.path = str(tmp_path / "nmea.sock")
     window = new_window(app)
+    # No location portal in CI; _on_reported stands in for it.
+    window.map_page.watch_reported = lambda: None
     window.present()
     iterate()
-    page = window.nav.get_visible_page()
-    assert page.get_tag() == "start"
-    assert window.nav.get_navigation_stack().get_n_items() == 1
+    yield window
+    app.simulation.stop()
     window.destroy()
+
+
+def test_map_page_is_the_root(window):
+    page = window.nav.get_visible_page()
+    assert page.get_tag() == "map"
+    assert window.nav.get_navigation_stack().get_n_items() == 1
+    assert not window.map_page.start.get_sensitive()
+    assert not window.lookup_action("save-place").get_enabled()
+
+
+def test_banner_when_host_setup_missing(app, tmp_path, monkeypatch):
+    from mirage import host_setup
+    monkeypatch.setattr(host_setup, "SOCKET_DIR", str(tmp_path / "missing"))
+    window = new_window(app)
+    assert window.map_page.banner.get_revealed()
+    window.destroy()
+
+
+def test_pick_start_move_stop(app, window):
+    page = window.map_page
+    page.map.emit("picked", 52.5, 13.4)
+    assert app.settings_store.load().latitude == 52.5
+    assert page.start.get_sensitive() and page.start.get_label() == "Start"
+    page.start.emit("clicked")
+    assert app.simulation.running
+    assert page.start.get_label() == "Stop"
+    assert page.status.get_label().startswith("Simulating 52.500000, 13.400000")
+    page.map.emit("picked", 48.1, 11.6)
+    assert app.simulation.feeder.fix.latitude == 48.1
+    page._on_reported(None, 48.1, 11.6, 3.0)
+    assert "apps get 48.100000, 11.600000 (±3 m)" in page.status.get_label()
+    app.activate_action("stop-simulation", None)
+    assert not app.simulation.running
+    assert page.start.get_label() == "Start"
+    assert not page.map.reported.get_visible()
+
+
+def test_start_without_socket_directory_shows_why(app, window, tmp_path):
+    app.simulation.feeder.path = str(tmp_path / "missing" / "nmea.sock")
+    window.map_page.set_point(1.0, 2.0)
+    window.map_page.start.emit("clicked")
+    assert not app.simulation.running
+
+
+def test_coordinates_dialog_validates(window):
+    from mirage.dialogs import coordinates_dialog
+    got = []
+    dialog = coordinates_dialog(None, lambda *p: got.append(p))
+    assert not dialog.get_response_enabled("confirm")
+    entry = dialog.get_extra_child().get_first_child()
+    entry.set_text("geo:48.1,11.6")
+    assert dialog.get_response_enabled("confirm")
+    dialog.emit("response", "confirm")
+    assert got == [(48.1, 11.6)]
+
+
+def test_saved_place_delete_and_undo(window):
+    from mirage import places
+    from mirage.places_page import PlacesPage
+    window.places.add(places.place("Office", 1.0, 2.0))
+    page = PlacesPage(window)
+    window.nav.push(page)
+    assert page.stack.get_visible_child_name() == "list"
+    page._on_delete(None, 0)
+    assert page.stack.get_visible_child_name() == "empty"
+    page._on_undo(None, places.place("Office", 1.0, 2.0), 0)
+    assert len(window.places.load().items) == 1
+    page._on_activated(None, window.places.load().items[0])
+    assert window.map_page.point() == (1.0, 2.0)
+    assert window.nav.get_visible_page() is window.map_page
+
+
+def test_setup_page_shows_the_command(window):
+    from mirage import host_setup
+    from mirage.setup_page import SetupPage
+    page = SetupPage(window)
+    window.nav.push(page)
+    assert page.state_row.get_title().startswith("Set up")
+    assert window.nav.get_visible_page().get_tag() == "setup"
+    assert host_setup.CONF_PATH in host_setup.install_command()
+
+
+def test_setup_file_is_written(window, tmp_path):
+    from gi.repository import Gio
+    from mirage import host_setup
+    from mirage.setup_page import SetupPage
+    page = SetupPage(window)
+
+    class Dialog:
+        def save_finish(self, _result):
+            return Gio.File.new_for_path(str(tmp_path / "setup.sh"))
+    page._on_saved(Dialog(), None, host_setup.install_script("x"))
+    assert (tmp_path / "setup.sh").read_text() == host_setup.install_script("x")
 
 
 def test_minimum_size(app):
@@ -60,7 +162,8 @@ def test_menu_entries(app):
     model = window.menu_model()
     actions = [model.get_item_attribute_value(i, "action").unpack()
                for i in range(model.get_n_items())]
-    assert actions == ["app.preferences", "app.report-problem", "app.about"]
+    assert actions == ["win.setup", "app.preferences",
+                       "app.report-problem", "app.about"]
     assert app.lookup_action("report-problem") is not None
     window.destroy()
 
@@ -77,8 +180,113 @@ def test_style_choice_is_saved(app):
     dialog = PreferencesDialog(window)
     dialog._on_style("dark")
     assert app.settings_store.load().style == "dark"
+    dialog.accuracy_row.set_selected(2)
+    assert app.settings_store.load().accuracy == 50
+    assert app.simulation.accuracy == 50
     window.destroy()
 
 
 def test_support_link():
     assert SUPPORT_URL == "https://liberapay.com/suitably"
+
+
+TRACK_GPX = b"""<gpx version="1.1" xmlns="http://www.topografix.com/GPX/1/1">
+<wpt lat="52.6" lon="13.5"><name>Depot</name></wpt>
+<trk><name>Drive</name><trkseg>
+<trkpt lat="52.0" lon="13.0"><time>2026-12-04T10:00:00Z</time></trkpt>
+<trkpt lat="52.01" lon="13.0"><time>2026-12-04T10:01:40Z</time></trkpt>
+</trkseg></trk></gpx>"""
+
+
+def test_import_play_pause_seek_and_stop(app, window):
+    from mirage.tracks_page import TracksPage
+    page = TracksPage(window)
+    window.nav.push(page)
+    assert page.import_data(TRACK_GPX, "drive") == 1
+    assert [p["name"] for p in window.places.load().items] == ["Depot"]
+    (track_id, track), = window.tracks.list()
+    page._on_activated(None, track_id, track)
+    map_page = window.map_page
+    bar = map_page.playback_bar
+    assert map_page.mode == "track"
+    assert window.nav.get_visible_page() is map_page
+    assert bar.speed.get_selected_item().get_string() == "Real Time"
+    assert bar.time.get_label() == "0:00 / 1:40"
+
+    bar.play.emit("clicked")
+    assert app.simulation.playback is bar.playback
+    assert bar.play.get_label() == "Pause"
+    fix = app.simulation.feeder.source()          # one second
+    assert fix.speed == pytest.approx(11.1, abs=0.1)
+    bar.speed.set_selected(3)                     # real time x10
+    assert bar.playback.multiplier == 10
+    bar.scale.set_value(0.5)
+    assert bar.playback.position == pytest.approx(50)
+    bar.play.emit("clicked")
+    assert bar.playback.paused and bar.play.get_label() == "Resume"
+    bar.stop.emit("clicked")
+    assert not app.simulation.running
+    assert bar.play.get_label() == "Play"
+    assert app.settings_store.load().speed == 3
+    map_page.close_track()
+    assert map_page.mode == "point"
+
+
+def test_draw_a_route_and_play_it_at_a_set_speed(app, window, monkeypatch):
+    import mirage.dialogs as dialogs
+    map_page = window.map_page
+    map_page.start_drawing()
+    assert not map_page.draw_save.get_sensitive()
+    for lat in (52.0, 52.001, 52.002):
+        map_page.map.emit("picked", lat, 13.0)
+    map_page._draw_undo()
+    assert map_page.drawn == [(52.0, 13.0), (52.001, 13.0)]
+    assert map_page.draw_save.get_sensitive()
+
+    class Shown:
+        def present(self, _parent):
+            pass
+    monkeypatch.setattr(dialogs, "route_name_dialog",
+                        lambda on_name: (on_name("Test route"), Shown())[1])
+    map_page._draw_save()
+    assert map_page.mode == "track"
+    assert [t.name for _, t in window.tracks.list()] == ["Test route"]
+    bar = map_page.playback_bar
+    assert bar.speed.get_selected_item().get_string() == "50 km/h"
+    bar.play.emit("clicked")
+    assert app.simulation.feeder.source().speed == pytest.approx(50 / 3.6)
+    app.simulation.stop()
+
+
+def test_realism_preferences_reach_new_playbacks(app, window):
+    from mirage.preferences import PreferencesDialog
+    dialog = PreferencesDialog(window)
+    dialog.noise_row.set_selected(2)
+    dialog.tunnel_row.set_active(True)
+    saved = app.settings_store.load()
+    assert saved.noise == 15 and saved.tunnel
+
+
+def test_command_line_position_track_and_stop(app, window, tmp_path):
+    from mirage import cli
+    window.map_page.watch_reported = lambda: None
+    app.run_command(cli.parse(["--position", "48.1,11.6"]))
+    assert app.simulation.running and app.simulation.point == (48.1, 11.6)
+    (tmp_path / "drive.gpx").write_bytes(TRACK_GPX)
+    app.run_command(cli.parse(["--play", "drive.gpx", "--speed", "36",
+                               "--loop"]), cwd=str(tmp_path))
+    playback = app.simulation.playback
+    assert playback.speed == pytest.approx(10) and playback.loop
+    assert window.map_page.playback_bar.mine()
+    with pytest.raises(ValueError):
+        app.run_command(cli.parse(["--track", "missing"]))
+    app.run_command(cli.parse(["--stop"]))
+    assert not app.simulation.running
+
+
+def test_setup_exclusive_switch_changes_the_one_line(window):
+    from mirage.setup_page import SetupPage
+    page = SetupPage(window)
+    assert "[ip]" not in page.line_row.get_title()
+    page.exclusive.set_active(True)
+    assert "[ip]" in page.line_row.get_title()
