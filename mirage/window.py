@@ -1,8 +1,9 @@
 """The window: one navigation view (swipe back everywhere) with toasts.
-Its root is the map page; setup and saved places are pushed onto it."""
+Its root is the map page; setup, saved places and tracks are pushed
+onto it."""
 from gi.repository import Adw, Gio, Gtk
 
-from mirage import NAME, coordinates, places
+from mirage import NAME, coordinates, places, tracks
 
 
 class Window(Adw.ApplicationWindow):
@@ -15,7 +16,9 @@ class Window(Adw.ApplicationWindow):
         self.settings = settings_store.load()
         self.simulation = app.simulation
         self.places = places.Store()
+        self.tracks = tracks.Store()
         for name, callback in (("places", self._on_places),
+                               ("tracks", self._on_tracks),
                                ("setup", self._on_setup),
                                ("enter-coordinates", self._on_enter),
                                ("save-place", self._on_save_place)):
@@ -47,6 +50,10 @@ class Window(Adw.ApplicationWindow):
     def _on_places(self, *_):
         from mirage.places_page import PlacesPage
         self.nav.push(PlacesPage(self))
+
+    def _on_tracks(self, *_):
+        from mirage.tracks_page import TracksPage
+        self.nav.push(TracksPage(self))
 
     def _on_setup(self, *_):
         from mirage.setup_page import SetupPage

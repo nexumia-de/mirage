@@ -8,10 +8,21 @@ and the desktop: give the apps on your device a position you choose, a
 fixed place picked on a map or a GPX track played back at the speed you
 set, to test maps and turn-by-turn navigation without going outside.
 
-Status: a fixed position works (milestone M1, to be confirmed on the
-phone); tracks follow in M2, see the
-[milestones](https://github.com/nexumia-de/mirage/milestones) and
+Status: a fixed position and tracks work (GPX import, drawn routes,
+playback at a set speed or in real time, noise and signal loss, command
+line control); confirmed on the phone step by step. Plan:
+[milestones](https://github.com/nexumia-de/mirage/milestones),
 [docs/roadmap.md](docs/roadmap.md).
+
+Scripted tests:
+
+```sh
+mirage --play drive.gpx --speed 50 --loop
+```
+
+```sh
+mirage --stop
+```
 
 ## Setup on the phone
 

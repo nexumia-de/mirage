@@ -50,3 +50,10 @@ def test_scripts_are_valid_shell_and_restart_geoclue(tmp_path):
 def test_default_owner_is_the_running_user():
     import getpass
     assert f"-o {getpass.getuser()} " in host_setup.install_script()
+
+
+def test_explain_points_at_the_setup(monkeypatch, tmp_path):
+    monkeypatch.setattr(host_setup, "SOCKET_DIR", str(tmp_path / "none"))
+    assert "Host Setup" in host_setup.explain(OSError("x"))
+    monkeypatch.setattr(host_setup, "SOCKET_DIR", str(tmp_path))
+    assert host_setup.explain(OSError("disk full")) == "disk full"

@@ -54,6 +54,12 @@ def _name(text):
         raise ValueError("Enter a name")
 
 
+def route_name_dialog(on_name):
+    return text_dialog("Save Route", "Saved routes play at a set speed.",
+                       "Route", "Save", _name,
+                       lambda value: on_name(value.strip()))
+
+
 def place_name_dialog(default, on_name):
     return text_dialog("Save Place", None, default, "Save", _name,
                        lambda value: on_name(value.strip()))

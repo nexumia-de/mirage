@@ -50,7 +50,7 @@ def window(app, tmp_path, monkeypatch):
     app.simulation.feeder.path = str(tmp_path / "nmea.sock")
     window = new_window(app)
     # No location portal in CI; _on_reported stands in for it.
-    window.map_page._watch_reported = lambda: None
+    window.map_page.watch_reported = lambda: None
     window.present()
     iterate()
     yield window
@@ -188,3 +188,97 @@ def test_style_choice_is_saved(app):
 
 def test_support_link():
     assert SUPPORT_URL == "https://liberapay.com/suitably"
+
+
+TRACK_GPX = b"""<gpx version="1.1" xmlns="http://www.topografix.com/GPX/1/1">
+<wpt lat="52.6" lon="13.5"><name>Depot</name></wpt>
+<trk><name>Drive</name><trkseg>
+<trkpt lat="52.0" lon="13.0"><time>2026-12-04T10:00:00Z</time></trkpt>
+<trkpt lat="52.01" lon="13.0"><time>2026-12-04T10:01:40Z</time></trkpt>
+</trkseg></trk></gpx>"""
+
+
+def test_import_play_pause_seek_and_stop(app, window):
+    from mirage.tracks_page import TracksPage
+    page = TracksPage(window)
+    window.nav.push(page)
+    assert page.import_data(TRACK_GPX, "drive") == 1
+    assert [p["name"] for p in window.places.load().items] == ["Depot"]
+    (track_id, track), = window.tracks.list()
+    page._on_activated(None, track_id, track)
+    map_page = window.map_page
+    bar = map_page.playback_bar
+    assert map_page.mode == "track"
+    assert window.nav.get_visible_page() is map_page
+    assert bar.speed.get_selected_item().get_string() == "Real Time"
+    assert bar.time.get_label() == "0:00 / 1:40"
+
+    bar.play.emit("clicked")
+    assert app.simulation.playback is bar.playback
+    assert bar.play.get_label() == "Pause"
+    fix = app.simulation.feeder.source()          # one second
+    assert fix.speed == pytest.approx(11.1, abs=0.1)
+    bar.speed.set_selected(3)                     # real time x10
+    assert bar.playback.multiplier == 10
+    bar.scale.set_value(0.5)
+    assert bar.playback.position == pytest.approx(50)
+    bar.play.emit("clicked")
+    assert bar.playback.paused and bar.play.get_label() == "Resume"
+    bar.stop.emit("clicked")
+    assert not app.simulation.running
+    assert bar.play.get_label() == "Play"
+    assert app.settings_store.load().speed == 3
+    map_page.close_track()
+    assert map_page.mode == "point"
+
+
+def test_draw_a_route_and_play_it_at_a_set_speed(app, window, monkeypatch):
+    import mirage.dialogs as dialogs
+    map_page = window.map_page
+    map_page.start_drawing()
+    assert not map_page.draw_save.get_sensitive()
+    for lat in (52.0, 52.001, 52.002):
+        map_page.map.emit("picked", lat, 13.0)
+    map_page._draw_undo()
+    assert map_page.drawn == [(52.0, 13.0), (52.001, 13.0)]
+    assert map_page.draw_save.get_sensitive()
+
+    class Shown:
+        def present(self, _parent):
+            pass
+    monkeypatch.setattr(dialogs, "route_name_dialog",
+                        lambda on_name: (on_name("Test route"), Shown())[1])
+    map_page._draw_save()
+    assert map_page.mode == "track"
+    assert [t.name for _, t in window.tracks.list()] == ["Test route"]
+    bar = map_page.playback_bar
+    assert bar.speed.get_selected_item().get_string() == "50 km/h"
+    bar.play.emit("clicked")
+    assert app.simulation.feeder.source().speed == pytest.approx(50 / 3.6)
+    app.simulation.stop()
+
+
+def test_realism_preferences_reach_new_playbacks(app, window):
+    from mirage.preferences import PreferencesDialog
+    dialog = PreferencesDialog(window)
+    dialog.noise_row.set_selected(2)
+    dialog.tunnel_row.set_active(True)
+    saved = app.settings_store.load()
+    assert saved.noise == 15 and saved.tunnel
+
+
+def test_command_line_position_track_and_stop(app, window, tmp_path):
+    from mirage import cli
+    window.map_page.watch_reported = lambda: None
+    app.run_command(cli.parse(["--position", "48.1,11.6"]))
+    assert app.simulation.running and app.simulation.point == (48.1, 11.6)
+    (tmp_path / "drive.gpx").write_bytes(TRACK_GPX)
+    app.run_command(cli.parse(["--play", "drive.gpx", "--speed", "36",
+                               "--loop"]), cwd=str(tmp_path))
+    playback = app.simulation.playback
+    assert playback.speed == pytest.approx(10) and playback.loop
+    assert window.map_page.playback_bar.mine()
+    with pytest.raises(ValueError):
+        app.run_command(cli.parse(["--track", "missing"]))
+    app.run_command(cli.parse(["--stop"]))
+    assert not app.simulation.running

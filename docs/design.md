@@ -34,10 +34,13 @@ violet `#6741d9` (from Vestigia's design notes, 2026-11-16).
 |---|---|---|
 | Map (root) | Full-height map; a banner with Set Up while the host setup is missing; bottom bar with the status line, Enter Coordinates, Save Place and a wide Start/Stop pill | Same, the bottom bar clamped to 600 px |
 | Setup | Pushed page: why, the command with Copy, the state with Check Again, the undo command | Same |
-| Saved places | Pushed page; tap to go there, delete with Undo | Same (sidebar planned with tracks, M2) |
+| Saved places | Pushed page; tap to go there, delete with Undo | Same |
+| Tracks | Pushed page: Import GPX File…, Draw a Route, saved tracks (length, duration); tap to select, delete with Undo | Same |
+| Map with a track | The track as an accent line, fitted; the playback bar replaces the point bar: name and Close, progress (seek) with time, speed drop-down, Loop toggle, a wide Play/Pause/Resume pill, Stop | Same, clamped to 600 px |
+| Drawing a route | Taps add points to the line; bar with Remove Last Point, Cancel, Save Route | Same |
 | Coordinates, place name | `AdwAlertDialog` with one entry, the button enabled only for valid input | Same |
 
-Header bar: Saved Places (start), main menu with Host Setup (end).
+Header bar: Saved Places and Tracks (start), main menu with Host Setup (end).
 Zoom by pinch or scroll; the zoom buttons are hidden because they would
 sit under the banner.
 

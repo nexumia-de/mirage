@@ -1,10 +1,13 @@
 """The map: OpenStreetMap tiles through libshumate, a tap picks a point.
 Two markers: the simulated point (filled) and the position apps get
-from GeoClue (ring), to see that they match."""
+from GeoClue (ring), to see that they match. A line shows the track
+being played or the route being drawn."""
+import math
+
 import gi
 
 gi.require_version("Shumate", "1.0")
-from gi.repository import GObject, Gtk, Shumate  # noqa: E402
+from gi.repository import Adw, Gdk, GObject, Gtk, Shumate  # noqa: E402
 
 from mirage import REPO_URL, VERSION  # noqa: E402
 
@@ -34,6 +37,9 @@ class MapView(Gtk.Box):
         self.append(self.simple)
         self.map = self.simple.get_map()
         self.viewport = self.simple.get_viewport()
+        self.path = Shumate.PathLayer.new(self.viewport)
+        self.path.set_stroke_width(5)
+        self.simple.add_overlay_layer(self.path)
         layer = Shumate.MarkerLayer.new(self.viewport)
         self.simple.add_overlay_layer(layer)
         self.point = self._marker(layer, "mirage-point", "Simulated position")
@@ -79,6 +85,31 @@ class MapView(Gtk.Box):
             return
         self.reported.set_location(*location)
         self.reported.set_visible(True)
+
+    def show_path(self, points):
+        """`points`: [(latitude, longitude)]; empty hides the line."""
+        self.path.remove_all()
+        # A data colour: the accent of the system (libadwaita 1.6+).
+        manager = Adw.StyleManager.get_default()
+        if hasattr(manager, "get_accent_color_rgba"):
+            colour = manager.get_accent_color_rgba()
+        else:
+            colour = Gdk.RGBA()
+            colour.parse("#a94f0b")
+        self.path.set_stroke_color(colour)
+        for latitude, longitude in points:
+            self.path.add_node(Shumate.Coordinate.new_full(latitude, longitude))
+
+    def fit(self, points):
+        """Centre on the bounding box of `points` at a zoom that shows it."""
+        if not points:
+            return
+        lats = [p[0] for p in points]
+        lons = [p[1] for p in points]
+        span = max(max(lats) - min(lats), max(lons) - min(lons), 1e-4)
+        zoom = max(2.0, min(17.0, math.log2(360 / span) - 0.5))
+        self.center((max(lats) + min(lats)) / 2, (max(lons) + min(lons)) / 2,
+                    zoom)
 
     def center(self, latitude, longitude, zoom=None):
         if zoom is not None:

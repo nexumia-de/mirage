@@ -59,3 +59,48 @@ def test_places_add_remove_and_undo_in_place():
     assert [p["name"] for p in store.load().items] == ["B"]
     store.add(removed, 0)
     assert [p["name"] for p in store.load().items] == ["A", "B"]
+
+
+def test_track_plays_through_the_feeder_each_tick(simulation):
+    from mirage import gpx
+    from mirage.playback import Playback
+    track = gpx.Track("Drive", [gpx.Point(52.0, 13.0),
+                                gpx.Point(52.01, 13.0)])
+    ticks = []
+    simulation.connect("tick", lambda *_: ticks.append(1))
+    simulation.play(Playback(track, speed=100))
+    assert simulation.running and NOTIFICATION_ID in simulation.app.shown
+    first = simulation.feeder.source()
+    second = simulation.feeder.source()
+    assert second.latitude > first.latitude
+    assert first.speed == 100 and round(first.heading) == 0
+    assert len(ticks) == 2
+    simulation.move(1.0, 2.0)            # a tap does not move a playing track
+    assert simulation.feeder.source is not None
+    simulation.stop()
+    assert simulation.playback is None and simulation.feeder.source is None
+
+
+def test_feeder_sends_nothing_while_signal_is_lost(tmp_path):
+    import socket
+    from gi.repository import GLib
+    from mirage import nmea
+    from mirage.feeder import Feeder
+    feeder = Feeder(str(tmp_path / "s.sock"), interval_ms=20)
+    fixes = iter([None, None, nmea.Fix(1.0, 2.0)] + [None] * 1000)
+    feeder.source = lambda: next(fixes)
+    feeder.start(None)
+    client = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    client.connect(feeder.path)
+    client.setblocking(False)
+    data = b""
+    context = GLib.MainContext.default()
+    deadline = GLib.get_monotonic_time() + 2_000_000
+    while data.count(b"$GPRMC") < 1 and GLib.get_monotonic_time() < deadline:
+        context.iteration(False)
+        try:
+            data += client.recv(4096)
+        except BlockingIOError:
+            pass
+    feeder.stop()
+    assert data.count(b"$GPGGA") == 1

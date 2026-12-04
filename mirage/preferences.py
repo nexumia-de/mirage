@@ -1,9 +1,10 @@
-"""Preferences: the accuracy apps are told, and the style (Follow
-System, Light, Dark)."""
+"""Preferences: the accuracy apps are told, noise and signal loss for
+tracks, and the style (Follow System, Light, Dark)."""
 from gi.repository import Adw, Gtk
 from phosh_toolkit.style import style_row
 
 from mirage import nmea
+from mirage import playback as pb
 
 
 class PreferencesDialog(Adw.PreferencesDialog):
@@ -27,6 +28,28 @@ class PreferencesDialog(Adw.PreferencesDialog):
         simulation.add(self.accuracy_row)
         page.add(simulation)
 
+        tracks = Adw.PreferencesGroup(
+            title="Tracks",
+            description="To test how apps handle an imprecise or lost "
+                        "position.")
+        self.noise_row = Adw.ComboRow(
+            title="Position Noise",
+            subtitle="Random offset of each position",
+            model=Gtk.StringList.new(
+                ["Off" if m == 0 else f"About {m} m" for m in pb.NOISE_CHOICES]))
+        if window.settings.noise in pb.NOISE_CHOICES:
+            self.noise_row.set_selected(
+                pb.NOISE_CHOICES.index(window.settings.noise))
+        self.noise_row.connect("notify::selected", self._on_noise)
+        tracks.add(self.noise_row)
+        self.tunnel_row = Adw.SwitchRow(
+            title="Signal Loss",
+            subtitle="No position from 40 % to 50 % of the track, like "
+                     "a tunnel", active=window.settings.tunnel)
+        self.tunnel_row.connect("notify::active", self._on_tunnel)
+        tracks.add(self.tunnel_row)
+        page.add(tracks)
+
         appearance = Adw.PreferencesGroup(title="Appearance")
         self.style_row = style_row(window.settings.style, self._on_style)
         appearance.add(self.style_row)
@@ -38,6 +61,14 @@ class PreferencesDialog(Adw.PreferencesDialog):
         self.window.settings.accuracy = accuracy
         self.window.save_settings()
         self.window.simulation.set_accuracy(accuracy)
+
+    def _on_noise(self, row, _pspec):
+        self.window.settings.noise = pb.NOISE_CHOICES[row.get_selected()]
+        self.window.save_settings()
+
+    def _on_tunnel(self, row, _pspec):
+        self.window.settings.tunnel = row.get_active()
+        self.window.save_settings()
 
     def _on_style(self, style):
         self.window.settings.style = style

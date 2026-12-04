@@ -16,7 +16,9 @@ INTERVAL_MS = 1000
 
 class Feeder(GObject.Object):
     """`start(fix)` serves `fix` until `stop()`; `fix` may be replaced at
-    any time and goes out with the next second. `readers-changed(n)`
+    any time and goes out with the next second. With `source` set (a
+    callable), each second's fix comes from `source()` instead; None
+    sends nothing that second (signal lost). `readers-changed(n)`
     when GeoClue connects or disconnects: GeoClue connects only while an
     app asks it for the location, and retries every 5 s otherwise."""
 
@@ -29,6 +31,8 @@ class Feeder(GObject.Object):
         self.path = path
         self.interval_ms = interval_ms
         self.fix = None
+        self.source = None
+        self._last = None       # what went out last second
         self._service = None
         self._timer = 0
         self._readers = {}      # connection -> write pending
@@ -74,6 +78,7 @@ class Feeder(GObject.Object):
             connection.close_async(GLib.PRIORITY_DEFAULT, None, None)
         self._readers.clear()
         self._remove_stale_socket()
+        self._last = None
         if had_readers:
             self.emit("readers-changed", 0)
         log.debug("stopped")
@@ -90,7 +95,9 @@ class Feeder(GObject.Object):
         log.debug("reader connected (%d)", self.readers)
         self.emit("readers-changed", self.readers)
         self._watch_close(connection)
-        self._send(connection, self._data())
+        data = self._last or self._encode(self.fix)
+        if data is not None:
+            self._send(connection, data)
         return True
 
     def _watch_close(self, connection):
@@ -110,13 +117,18 @@ class Feeder(GObject.Object):
         else:
             self._watch_close(connection)
 
-    def _data(self):
-        return GLib.Bytes.new(nmea.sentences(self.fix).encode("ascii"))
+    @staticmethod
+    def _encode(fix):
+        if fix is None:
+            return None
+        return GLib.Bytes.new(nmea.sentences(fix).encode("ascii"))
 
     def _on_tick(self):
-        data = self._data()
-        for connection in list(self._readers):
-            self._send(connection, data)
+        fix = self.source() if self.source is not None else self.fix
+        data = self._last = self._encode(fix)
+        if data is not None:
+            for connection in list(self._readers):
+                self._send(connection, data)
         return GLib.SOURCE_CONTINUE
 
     def _send(self, connection, data):

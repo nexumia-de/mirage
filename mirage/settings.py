@@ -1,5 +1,5 @@
 """Mirage's own preferences on disk: the style, the accuracy to report
-and where the map was. No GTK."""
+where the map was and how tracks play. No GTK."""
 from dataclasses import dataclass
 
 from phosh_toolkit.settings import JsonStore, app_dir
@@ -18,6 +18,12 @@ class Settings:
     latitude: float | None = None
     longitude: float | None = None
     zoom: float = 3.0
+    # Tracks: playback.SPEEDS index (None: real time if the track has
+    # times), loop, position noise in metres, a tunnel stretch.
+    speed: int | None = None
+    loop: bool = False
+    noise: int = 0
+    tunnel: bool = False
 
 
 def config_dir():

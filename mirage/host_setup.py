@@ -83,6 +83,14 @@ echo "Done."
 """
 
 
+def explain(error):
+    """A message for a failed start: the setup if that is the cause."""
+    if state() is not State.READY:
+        return ("The host setup is missing; open Host Setup in the main "
+                "menu")
+    return getattr(error, "message", None) or str(error)
+
+
 def install_command():
     """The same as one shell line, for a terminal with a clipboard."""
     conf = CONF.replace("\n", "\\n")

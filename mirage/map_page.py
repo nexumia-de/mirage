@@ -1,14 +1,25 @@
-"""The main page: the map to pick a point, a banner while the host setup
-is missing, and the bottom bar (thumb reach) with the status, coordinate
-entry, Save Place and Start/Stop."""
+"""The main page: the map, a banner while the host setup is missing, and
+the bottom bar (thumb reach) with the status line over one of three
+bars: a point (coordinates, Save Place, Start/Stop), a track (playback
+bar) or a route being drawn (Undo, Cancel, Save)."""
 from gi.repository import Adw, GLib, Gtk
 
-from mirage import NAME, coordinates, host_setup
+from mirage import NAME, coordinates, gpx, host_setup
 from mirage.map_view import POINT_ZOOM, MapView
+from mirage.playback_bar import PlaybackBar
 
 # The portal reports every fix (distance threshold 0): Mirage compares
 # what it sends with what apps get.
 REPORTED_DISTANCE_M = 0
+
+
+def _icon_button(icon, label, action=None):
+    button = Gtk.Button(icon_name=icon, tooltip_text=label,
+                        action_name=action, css_classes=["circular"],
+                        valign=Gtk.Align.CENTER)
+    button.update_property([Gtk.AccessibleProperty.LABEL], [label])
+    button.set_size_request(48, 48)
+    return button
 
 
 class MapPage(Adw.NavigationPage):
@@ -16,17 +27,21 @@ class MapPage(Adw.NavigationPage):
         super().__init__(title=NAME, tag="map")
         self.window = window
         self.simulation = window.simulation
+        self.mode = "point"
+        self.drawn = []             # route points while drawing
         self.reported = None        # (latitude, longitude, accuracy)
         self.reported_error = None
         self._location = None
 
         header = Adw.HeaderBar()
-        places = Gtk.Button(icon_name="view-list-bullet-symbolic",
-                            tooltip_text="Saved Places",
-                            action_name="win.places")
-        places.update_property([Gtk.AccessibleProperty.LABEL],
-                               ["Saved Places"])
-        header.pack_start(places)
+        for icon, label, action in (
+                ("view-list-bullet-symbolic", "Saved Places", "win.places"),
+                ("media-playlist-consecutive-symbolic", "Tracks",
+                 "win.tracks")):
+            button = Gtk.Button(icon_name=icon, tooltip_text=label,
+                                action_name=action)
+            button.update_property([Gtk.AccessibleProperty.LABEL], [label])
+            header.pack_start(button)
         header.pack_end(window.menu_button())
 
         self.banner = Adw.Banner(
@@ -40,7 +55,7 @@ class MapPage(Adw.NavigationPage):
                                bottom_bar_style=Adw.ToolbarStyle.RAISED)
         view.add_top_bar(header)
         view.add_top_bar(self.banner)
-        view.add_bottom_bar(self._bottom_bar())
+        view.add_bottom_bar(self._bottom())
         self.set_child(view)
 
         settings = window.settings
@@ -54,36 +69,47 @@ class MapPage(Adw.NavigationPage):
         self.check_setup()
         self.refresh()
 
-    def _bottom_bar(self):
+    def _bottom(self):
         self.status = Gtk.Label(xalign=0, wrap=True, css_classes=["dim-label"],
-                                hexpand=True)
-        edit = Gtk.Button(icon_name="document-edit-symbolic",
-                          tooltip_text="Enter Coordinates",
-                          action_name="win.enter-coordinates")
-        edit.update_property([Gtk.AccessibleProperty.LABEL],
-                             ["Enter Coordinates"])
-        self.save = Gtk.Button(icon_name="starred-symbolic",
-                               tooltip_text="Save Place",
-                               action_name="win.save-place")
-        self.save.update_property([Gtk.AccessibleProperty.LABEL],
-                                  ["Save Place"])
+                                margin_top=8, margin_start=12, margin_end=12)
+        self.bars = Gtk.Stack(vhomogeneous=False)
+        self.bars.add_named(self._point_bar(), "point")
+        self.playback_bar = PlaybackBar(self)
+        self.bars.add_named(self.playback_bar, "track")
+        self.bars.add_named(self._draw_bar(), "draw")
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        box.append(self.status)
+        box.append(self.bars)
+        return Adw.Clamp(maximum_size=600, child=box)
+
+    def _point_bar(self):
         self.start = Gtk.Button(css_classes=["pill", "suggested-action"],
-                                hexpand=True)
+                                hexpand=True, valign=Gtk.Align.CENTER)
         self.start.connect("clicked", self._on_start_clicked)
-        buttons = Gtk.Box(spacing=12)
-        for button in (edit, self.save):
-            button.add_css_class("circular")
-            button.set_size_request(48, 48)
-            button.set_valign(Gtk.Align.CENTER)
-            buttons.append(button)
-        buttons.append(self.start)
-        bar = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8,
-                      margin_top=8, margin_bottom=12, margin_start=12,
-                      margin_end=12)
-        bar.append(self.status)
-        bar.append(buttons)
-        clamp = Adw.Clamp(maximum_size=600, child=bar)
-        return clamp
+        bar = Gtk.Box(spacing=12, margin_top=8, margin_bottom=12,
+                      margin_start=12, margin_end=12)
+        bar.append(_icon_button("document-edit-symbolic", "Enter Coordinates",
+                                "win.enter-coordinates"))
+        bar.append(_icon_button("starred-symbolic", "Save Place",
+                                "win.save-place"))
+        bar.append(self.start)
+        return bar
+
+    def _draw_bar(self):
+        undo = _icon_button("edit-undo-symbolic", "Remove Last Point")
+        undo.connect("clicked", lambda *_: self._draw_undo())
+        cancel = Gtk.Button(label="Cancel", css_classes=["pill"],
+                            valign=Gtk.Align.CENTER)
+        cancel.connect("clicked", lambda *_: self.stop_drawing())
+        self.draw_save = Gtk.Button(label="Save Route", hexpand=True,
+                                    css_classes=["pill", "suggested-action"],
+                                    valign=Gtk.Align.CENTER)
+        self.draw_save.connect("clicked", lambda *_: self._draw_save())
+        bar = Gtk.Box(spacing=12, margin_top=8, margin_bottom=12,
+                      margin_start=12, margin_end=12)
+        for widget in (undo, cancel, self.draw_save):
+            bar.append(widget)
+        return bar
 
     # The point
 
@@ -94,6 +120,8 @@ class MapPage(Adw.NavigationPage):
         return settings.latitude, settings.longitude
 
     def set_point(self, latitude, longitude, center=False):
+        if self.mode != "point":
+            self.close_track()
         settings = self.window.settings
         settings.latitude, settings.longitude = latitude, longitude
         settings.zoom = self.map.zoom()
@@ -108,9 +136,11 @@ class MapPage(Adw.NavigationPage):
             self.refresh()
 
     def _on_picked(self, _map, latitude, longitude):
-        self.set_point(latitude, longitude)
-
-    # Start and stop
+        if self.mode == "draw":
+            self.drawn.append((latitude, longitude))
+            self._draw_refresh()
+        elif self.mode == "point":
+            self.set_point(latitude, longitude)
 
     def _on_start_clicked(self, _button):
         if self.simulation.running:
@@ -123,20 +153,81 @@ class MapPage(Adw.NavigationPage):
             self.simulation.start(*point)
         except GLib.Error as error:
             self.check_setup()
-            self.window.toast(f"Could not start: {error.message}")
+            self.window.toast(host_setup.explain(error))
             return
-        self._watch_reported()
+        self.watch_reported()
 
-    def stopped(self):
-        if self._location is not None:
-            self._location.stop()
-        self.reported = None
-        self.reported_error = None
-        self.map.show_reported(None)
+    # Tracks
+
+    def select_track(self, track_id, track):
+        if self.simulation.running:
+            self.simulation.stop()
+        self.mode = "track"
+        self.bars.set_visible_child_name("track")
+        points = [(p.latitude, p.longitude) for p in track.points]
+        self.map.show_path(points)
+        self.map.fit(points)
+        self.playback_bar.set_track(track_id, track)
+        self.refresh()
+
+    def close_track(self):
+        if self.simulation.playback is not None:
+            self.simulation.stop()
+        self.mode = "point"
+        self.drawn = []
+        self.map.show_path([])
+        self.bars.set_visible_child_name("point")
+        point = self.point()
+        if point is None:
+            self.map.point.set_visible(False)
+        else:
+            self.map.show_point(*point)
+        self.refresh()
+
+    # Drawing a route
+
+    def start_drawing(self):
+        self.close_track()
+        self.mode = "draw"
+        self.drawn = []
+        self.bars.set_visible_child_name("draw")
+        self.map.point.set_visible(False)
+        self._draw_refresh()
+
+    def stop_drawing(self):
+        self.close_track()
+
+    def _draw_undo(self):
+        if self.drawn:
+            self.drawn.pop()
+        self._draw_refresh()
+
+    def _draw_refresh(self):
+        self.map.show_path(self.drawn)
+        if self.drawn:
+            self.map.show_point(*self.drawn[-1])
+        else:
+            self.map.point.set_visible(False)
+        self.draw_save.set_sensitive(len(self.drawn) >= 2)
+        count = len(self.drawn)
+        self.status.set_label(
+            "Tap the map to add points along the route" if count == 0 else
+            f"{count} point{'s' if count != 1 else ''} · tap to add more")
+
+    def _draw_save(self):
+        from mirage.dialogs import route_name_dialog
+        points = [gpx.Point(lat, lon) for lat, lon in self.drawn]
+
+        def save(name):
+            track = gpx.Track(name, points)
+            track_id = self.window.tracks.add(track)
+            self.window.toast(f"“{name}” saved")
+            self.select_track(track_id, track)
+        route_name_dialog(save).present(self.window)
 
     # What apps see (GeoClue through the location portal)
 
-    def _watch_reported(self):
+    def watch_reported(self):
         if self._location is None:
             from phosh_toolkit.location import Location
             self._location = Location(REPORTED_DISTANCE_M)
@@ -144,6 +235,13 @@ class MapPage(Adw.NavigationPage):
             self._location.connect("failed", self._on_reported_failed)
         self.reported_error = None
         self._location.start(self.window)
+
+    def stopped(self):
+        if self._location is not None:
+            self._location.stop()
+        self.reported = None
+        self.reported_error = None
+        self.map.show_reported(None)
 
     def _on_reported(self, _location, latitude, longitude, accuracy):
         if not self.simulation.running:
@@ -157,6 +255,17 @@ class MapPage(Adw.NavigationPage):
         self.reported_error = message
         self.refresh()
 
+    def reported_text(self):
+        if self.reported_error:
+            return f"cannot check what apps get: {self.reported_error}"
+        if self.reported is not None:
+            latitude, longitude, accuracy = self.reported
+            return (f"apps get {coordinates.format(latitude, longitude)} "
+                    f"(±{accuracy:.0f} m)")
+        if self.simulation.readers:
+            return "GeoClue is reading"
+        return "waiting for GeoClue"
+
     # State
 
     def check_setup(self):
@@ -169,13 +278,20 @@ class MapPage(Adw.NavigationPage):
         if not running and self.reported is not None:
             self.stopped()
         point = self.point()
+        self.window.lookup_action("save-place").set_enabled(
+            point is not None and self.mode == "point")
+        if self.mode == "track":
+            self.playback_bar.refresh()
+            return
+        if self.mode == "draw":
+            self._draw_refresh()
+            return
         self.start.set_label("Stop" if running else "Start")
         self.start.set_sensitive(running or point is not None)
         for name in ("suggested-action", "destructive-action"):
             self.start.remove_css_class(name)
         self.start.add_css_class("destructive-action" if running
                                  else "suggested-action")
-        self.window.lookup_action("save-place").set_enabled(point is not None)
         self.status.set_label(self.status_text())
 
     def status_text(self):
@@ -185,14 +301,4 @@ class MapPage(Adw.NavigationPage):
         here = coordinates.format(*point)
         if not self.simulation.running:
             return f"{here} · not simulated"
-        if self.reported_error:
-            return f"Simulating {here} · cannot check what apps get: " \
-                   f"{self.reported_error}"
-        if self.reported is not None:
-            latitude, longitude, accuracy = self.reported
-            return (f"Simulating {here} · apps get "
-                    f"{coordinates.format(latitude, longitude)} "
-                    f"(±{accuracy:.0f} m)")
-        if self.simulation.readers:
-            return f"Simulating {here} · GeoClue is reading"
-        return f"Simulating {here} · waiting for GeoClue"
+        return f"Simulating {here} · {self.reported_text()}"
