@@ -31,3 +31,22 @@ def test_install_command_is_one_shell_line_writing_the_conf():
 def test_state(tmp_path):
     assert host_setup.state(str(tmp_path / "nope")) is host_setup.State.MISSING
     assert host_setup.state(str(tmp_path)) is host_setup.State.READY
+
+
+def test_scripts_are_valid_shell_and_restart_geoclue(tmp_path):
+    import subprocess
+    for name, text in (("install", host_setup.install_script("some user")),
+                       ("remove", host_setup.remove_script())):
+        path = tmp_path / name
+        path.write_text(text)
+        subprocess.run(["sh", "-n", str(path)], check=True)
+        assert host_setup.RESTART in text
+    install = host_setup.install_script("some user")
+    assert "-o 'some user' /var/lib/mirage" in install
+    assert f"<<'EOF'\n{host_setup.CONF}EOF\n" in install
+    assert host_setup.CONF_PATH in host_setup.remove_script()
+
+
+def test_default_owner_is_the_running_user():
+    import getpass
+    assert f"-o {getpass.getuser()} " in host_setup.install_script()

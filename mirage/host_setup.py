@@ -3,7 +3,9 @@ socket: a directory both can reach and a GeoClue drop-in pointing at
 the socket in it. Mirage cannot do this from the sandbox; it shows the
 commands and checks the directory. Why this way: docs/decisions/
 geoclue-nmea-socket.md. No GTK."""
+import getpass
 import os
+import shlex
 from enum import Enum
 
 # Outside /home (GeoClue's systemd unit has ProtectHome=true) and not
@@ -38,15 +40,58 @@ def state(directory=None):
     return State.READY
 
 
+# GeoClue reads its configuration only at start. systemd restarts it
+# (verified on the FP6 with Nura, 2026-12-04); elsewhere it is D-Bus
+# activated and starts again with the next app that asks.
+RESTART = "systemctl try-restart geoclue 2>/dev/null || pkill -x geoclue || true"
+
+# Typing a long line on a phone keyboard is hard: the setup page saves
+# these scripts, and the user types only `sudo sh <file>`.
+INSTALL_FILE = "mirage-setup.sh"
+REMOVE_FILE = "mirage-undo.sh"
+
+
+def user_name():
+    return getpass.getuser()
+
+
+def install_script(user=None):
+    user = user or user_name()
+    return f"""\
+#!/bin/sh
+# Location Simulator: let GeoClue read the simulated position.
+# Run once as root: sudo sh {INSTALL_FILE}
+set -e
+install -d -m 0755 -o {shlex.quote(user)} {SOCKET_DIR}
+mkdir -p {os.path.dirname(CONF_PATH)}
+cat > {CONF_PATH} <<'EOF'
+{CONF}EOF
+{RESTART}
+echo "Done. Restart Location Simulator."
+"""
+
+
+def remove_script():
+    return f"""\
+#!/bin/sh
+# Location Simulator: give GeoClue the phone's own GPS back.
+# Run as root: sudo sh {REMOVE_FILE}
+rm -f {CONF_PATH} {SOCKET_PATH}
+rmdir {SOCKET_DIR} 2>/dev/null || true
+{RESTART}
+echo "Done."
+"""
+
+
 def install_command():
-    """One shell line for a terminal on the phone. `$USER` is expanded
-    by the user's shell before sudo, so the directory is theirs."""
+    """The same as one shell line, for a terminal with a clipboard."""
     conf = CONF.replace("\n", "\\n")
     return (f'sudo sh -c "install -d -m 0755 -o $USER {SOCKET_DIR}'
             f' && mkdir -p {os.path.dirname(CONF_PATH)}'
-            f" && printf '{conf}' > {CONF_PATH}\"")
+            f" && printf '{conf}' > {CONF_PATH}"
+            f' && ({RESTART})"')
 
 
 def remove_command():
     return (f'sudo sh -c "rm -f {CONF_PATH} {SOCKET_PATH}'
-            f' && rmdir {SOCKET_DIR}"')
+            f' && rmdir {SOCKET_DIR}; {RESTART}"')

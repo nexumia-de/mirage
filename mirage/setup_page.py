@@ -1,6 +1,7 @@
-"""The host setup page: why it is needed, the command to run once in a
-terminal with a copy button, Check Again, and how to undo it."""
-from gi.repository import Adw, Gdk, Gtk
+"""The host setup page: why it is needed, a setup file to save and run
+with one short command (long lines are hard to type on a phone), the
+same as one line to copy, Check Again, and how to undo it."""
+from gi.repository import Adw, Gdk, Gio, GLib, Gtk
 
 from mirage import host_setup
 
@@ -28,9 +29,18 @@ class SetupPage(Adw.NavigationPage):
 
         steps = Adw.PreferencesGroup(
             title="Set Up Once",
-            description="Run this in a terminal on this phone, then restart "
-                        "the phone. On postmarketOS without sudo, use doas.")
-        steps.add(self._command_row(host_setup.install_command()))
+            description="Save the setup file in your home folder, run it in "
+                        "a terminal with the command below, then restart "
+                        "Location Simulator. Use doas instead of sudo if "
+                        "there is no sudo.")
+        steps.add(self._save_row(
+            "Save Setup File…", host_setup.INSTALL_FILE,
+            host_setup.install_script))
+        steps.add(self._command_row(f"sudo sh ~/{host_setup.INSTALL_FILE}"))
+        line = Adw.ExpanderRow(title="As One Line",
+                               subtitle="For a terminal you can paste into")
+        line.add_row(self._command_row(host_setup.install_command()))
+        steps.add(line)
         page.add(steps)
 
         check = Adw.PreferencesGroup(title="State")
@@ -44,8 +54,11 @@ class SetupPage(Adw.NavigationPage):
         undo = Adw.PreferencesGroup(
             title="Undo",
             description="To use the phone's GPS again, remove the setting "
-                        "and restart the phone.")
-        undo.add(self._command_row(host_setup.remove_command()))
+                        "the same way.")
+        undo.add(self._save_row(
+            "Save Undo File…", host_setup.REMOVE_FILE,
+            host_setup.remove_script))
+        undo.add(self._command_row(f"sudo sh ~/{host_setup.REMOVE_FILE}"))
         page.add(undo)
 
         view = Adw.ToolbarView(content=page)
@@ -64,6 +77,31 @@ class SetupPage(Adw.NavigationPage):
         copy.connect("clicked", self._on_copy, command)
         row.add_suffix(copy)
         return row
+
+    def _save_row(self, title, name, script):
+        row = Adw.ButtonRow(title=title) if hasattr(Adw, "ButtonRow") \
+            else Adw.ActionRow(title=title, activatable=True)
+        row.connect("activated", lambda *_: self.save(name, script()))
+        return row
+
+    def save(self, name, text):
+        """Through the file chooser portal; the sandbox has no home."""
+        dialog = Gtk.FileDialog(initial_name=name)
+        dialog.save(self.window, None, self._on_saved, text)
+
+    def _on_saved(self, dialog, result, text):
+        try:
+            file = dialog.save_finish(result)
+        except GLib.Error:
+            return              # cancelled
+        try:
+            file.replace_contents(text.encode(), None, False,
+                                  Gio.FileCreateFlags.REPLACE_DESTINATION,
+                                  None)
+        except GLib.Error as error:
+            self.window.toast(f"Could not save: {error.message}")
+            return
+        self.window.toast(f"Saved {file.get_basename()}")
 
     def _on_copy(self, _button, command):
         Gdk.Display.get_default().get_clipboard().set(command)

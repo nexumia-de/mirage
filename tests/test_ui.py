@@ -138,6 +138,19 @@ def test_setup_page_shows_the_command(window):
     assert host_setup.CONF_PATH in host_setup.install_command()
 
 
+def test_setup_file_is_written(window, tmp_path):
+    from gi.repository import Gio
+    from mirage import host_setup
+    from mirage.setup_page import SetupPage
+    page = SetupPage(window)
+
+    class Dialog:
+        def save_finish(self, _result):
+            return Gio.File.new_for_path(str(tmp_path / "setup.sh"))
+    page._on_saved(Dialog(), None, host_setup.install_script("x"))
+    assert (tmp_path / "setup.sh").read_text() == host_setup.install_script("x")
+
+
 def test_minimum_size(app):
     window = new_window(app)
     assert window.get_size_request() == (360, 294)

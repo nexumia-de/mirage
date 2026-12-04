@@ -110,8 +110,20 @@ At GeoClue d76cf14 (2.8.2 plus 6 commits, 2026-11-22):
   `geoclue.conf`, in name order, later keys winning (since 2.7.0)[^config].
   Mirage's file is `90-mirage.conf`.
 - The configuration is read once when the daemon starts[^config]. GeoClue
-  exits after 60 s without clients (`--timeout`); a phone restart is the
-  sure way to apply a change.
+  exits after 60 s without clients (`--timeout`). The setup restarts it:
+  `systemctl try-restart geoclue`, else `pkill -x geoclue` (D-Bus starts
+  it again on the next request).
+
+# On the owner's phone (2026-12-04)
+
+Fairphone 6 with Nura edge (postmarketOS-based, musl, systemd,
+aarch64): GeoClue 2.8.2-r0 from apk, built with the NMEA socket source,
+`geoclue.service` as user `geoclue`. The modem GPS fails there (QMI
+error), so turning it off costs nothing. `sudo-rs` asks for the root
+password; no `doas`. The journal showed GeoClue retrying a missing
+socket every 5 s, as the source says. `/etc/geoclue/conf.d` is
+`root:root` with setgid. Typing a long command on the phone's keyboard
+did not work, hence the saved setup file.
 
 # Where the socket lives
 
@@ -136,9 +148,7 @@ reads what a client sends.
 
 These need postmarketOS on the phone ([owner checks](owner-checks.md)):
 
-1. The GeoClue version there is 2.7.0 or later and built with the NMEA
-   source (`-Dnmea-source`); the setup command works with `sudo` or
-   `doas`.
+1. Done: GeoClue 2.8.2 with the NMEA source; the setup ran with `sudo`.
 2. GNOME Maps shows the simulated point, and the "apps get" line in
    Mirage matches it.
 3. After Stop and 30 s the device falls back to Wi-Fi or cell
