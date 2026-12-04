@@ -1,0 +1,144 @@
+"""Serves the simulated position to GeoClue: a Unix socket that GeoClue
+connects to as a client (its `nmea-socket` option), GGA and RMC once a
+second to every connected reader. GLib and Gio only, no GTK."""
+import logging
+import os
+import stat
+
+from gi.repository import Gio, GLib, GObject
+
+from mirage import nmea
+
+log = logging.getLogger("mirage.feeder")
+
+INTERVAL_MS = 1000
+
+
+class Feeder(GObject.Object):
+    """`start(fix)` serves `fix` until `stop()`; `fix` may be replaced at
+    any time and goes out with the next second. `readers-changed(n)`
+    when GeoClue connects or disconnects: GeoClue connects only while an
+    app asks it for the location, and retries every 5 s otherwise."""
+
+    __gsignals__ = {
+        "readers-changed": (GObject.SignalFlags.RUN_FIRST, None, (int,)),
+    }
+
+    def __init__(self, path, interval_ms=INTERVAL_MS):
+        super().__init__()
+        self.path = path
+        self.interval_ms = interval_ms
+        self.fix = None
+        self._service = None
+        self._timer = 0
+        self._readers = {}      # connection -> write pending
+
+    @property
+    def running(self):
+        return self._service is not None
+
+    @property
+    def readers(self):
+        return len(self._readers)
+
+    def start(self, fix):
+        """Raises GLib.Error if the socket cannot be created (missing
+        host setup: docs/geoclue.md)."""
+        self.fix = fix
+        if self.running:
+            return
+        self._remove_stale_socket()
+        service = Gio.SocketService()
+        service.add_address(Gio.UnixSocketAddress.new(self.path),
+                            Gio.SocketType.STREAM,
+                            Gio.SocketProtocol.DEFAULT, None)
+        # GeoClue runs as its own user and needs write access to connect.
+        # Readers only receive; Mirage never reads what they send.
+        os.chmod(self.path, 0o666)
+        service.connect("incoming", self._on_incoming)
+        service.start()
+        self._service = service
+        self._timer = GLib.timeout_add(self.interval_ms, self._on_tick)
+        log.debug("serving on %s", self.path)
+
+    def stop(self):
+        if not self.running:
+            return
+        GLib.source_remove(self._timer)
+        self._timer = 0
+        self._service.stop()
+        self._service.close()
+        self._service = None
+        had_readers = bool(self._readers)
+        for connection in list(self._readers):
+            connection.close_async(GLib.PRIORITY_DEFAULT, None, None)
+        self._readers.clear()
+        self._remove_stale_socket()
+        if had_readers:
+            self.emit("readers-changed", 0)
+        log.debug("stopped")
+
+    def _remove_stale_socket(self):
+        try:
+            if stat.S_ISSOCK(os.lstat(self.path).st_mode):
+                os.unlink(self.path)
+        except FileNotFoundError:
+            pass
+
+    def _on_incoming(self, _service, connection, _source):
+        self._readers[connection] = False
+        log.debug("reader connected (%d)", self.readers)
+        self.emit("readers-changed", self.readers)
+        self._watch_close(connection)
+        self._send(connection, self._data())
+        return True
+
+    def _watch_close(self, connection):
+        # A read returns 0 bytes when the reader closes the connection.
+        connection.get_input_stream().read_bytes_async(
+            256, GLib.PRIORITY_DEFAULT, None, self._on_read, connection)
+
+    def _on_read(self, stream, result, connection):
+        try:
+            data = stream.read_bytes_finish(result)
+        except GLib.Error:
+            data = None
+        if connection not in self._readers:
+            return
+        if data is None or data.get_size() == 0:
+            self._drop(connection)
+        else:
+            self._watch_close(connection)
+
+    def _data(self):
+        return GLib.Bytes.new(nmea.sentences(self.fix).encode("ascii"))
+
+    def _on_tick(self):
+        data = self._data()
+        for connection in list(self._readers):
+            self._send(connection, data)
+        return GLib.SOURCE_CONTINUE
+
+    def _send(self, connection, data):
+        if self._readers.get(connection):
+            return              # previous second still pending: skip
+        self._readers[connection] = True
+        connection.get_output_stream().write_bytes_async(
+            data, GLib.PRIORITY_DEFAULT, None, self._on_written, connection)
+
+    def _on_written(self, stream, result, connection):
+        try:
+            stream.write_bytes_finish(result)
+        except GLib.Error as error:
+            log.debug("reader gone: %s", error.message)
+            self._drop(connection)
+            return
+        if connection in self._readers:
+            self._readers[connection] = False
+
+    def _drop(self, connection):
+        if self._readers.pop(connection, None) is None:
+            return
+        connection.close_async(GLib.PRIORITY_DEFAULT, None, None)
+        log.debug("reader disconnected (%d)", self.readers)
+        self.emit("readers-changed", self.readers)

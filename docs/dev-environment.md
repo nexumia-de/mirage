@@ -11,7 +11,9 @@ generated: { by: claude-code/2.1.333, at: 2026-12-01T07:30:00Z }
 `bash ../phosh-toolkit/setup.sh` from the workspace. On Ubuntu 24.04
 `python3` may be newer than the Python PyGObject is built for; use
 `/usr/bin/python3.12`. The tests also need `gir1.2-soup-3.0` and
-`gir1.2-secret-1` (the feedback dialog).
+`gir1.2-secret-1` (the feedback dialog), `gir1.2-shumate-1.0` (the
+map) and `gir1.2-xdp-1.0` with `gir1.2-xdpgtk4-1.0` (the location
+portal). Screenshots need `libgtk-4-bin` (Broadway).
 
 # Tests
 
@@ -24,6 +26,8 @@ From the source tree the shared package comes from the sibling checkout
 
 # Hosts
 
-The scaffold needs none beyond GitHub and the package registries. The
-map (M1) will need `tile.openstreetmap.org`; GeoClue's source was read
-from `gitlab.freedesktop.org`.
+- `gitlab.freedesktop.org`: GeoClue's source, to verify facts in
+  [GeoClue](geoclue.md). Allowed in the personal cloud environment
+  `mirage`.
+- `tile.openstreetmap.org`: map tiles at run time. Blocked in the
+  cloud container, so local screenshots show an empty map.

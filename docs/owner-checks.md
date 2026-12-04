@@ -20,8 +20,14 @@ named in the item.
 
 # Phone
 
-- [ ] M0: run the GeoClue experiment from the M0 issue and write the
-  results into [GeoClue](geoclue.md).
+- [ ] M0/M1 (#2): install the nightly, open Menu → Host Setup, run the
+  command (with `doas` if there is no `sudo`), restart the phone. Then
+  pick a point, Start, and check: GNOME Maps shows the point; Mirage's
+  status says "apps get" the same coordinates; Stop removes the
+  notification and after about 30 s Maps falls back. Report the GeoClue
+  version (`apk info geoclue` or the package manager's equivalent).
+  Results go into "Still to confirm on the phone" in
+  [GeoClue](geoclue.md).
 
 # Other repositories
 

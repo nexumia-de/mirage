@@ -1,5 +1,6 @@
-"""The application: actions, style sheet, "Report a Problem…" and the
-About dialog."""
+"""The application: actions, style sheet, the simulation (stopped on
+quit, Stop from its notification), "Report a Problem…" and the About
+dialog."""
 import logging
 import os
 from pathlib import Path
@@ -20,8 +21,10 @@ class Application(Adw.Application):
     def __init__(self):
         super().__init__(application_id=APP_ID)
         self.settings_store = None
+        self.simulation = None
         for name, callback in (("about", self._on_about),
                                ("preferences", self._on_preferences),
+                               ("stop-simulation", self._on_stop_simulation),
                                ("quit", self._on_quit)):
             action = Gio.SimpleAction.new(name, None)
             action.connect("activate", callback)
@@ -43,8 +46,11 @@ class Application(Adw.Application):
         from phosh_toolkit import feedback, style
 
         from mirage import settings
+        from mirage.simulation import Simulation
         self.settings_store = settings.Store()
-        style.apply(self.settings_store.load().style)
+        saved = self.settings_store.load()
+        style.apply(saved.style)
+        self.simulation = Simulation(self, accuracy=saved.accuracy)
         # "Report a Problem…" (phosh-toolkit docs/feedback.md).
         feedback.install(self, repo=REPO, app_name=NAME, version=VERSION_LABEL)
 
@@ -56,6 +62,16 @@ class Application(Adw.Application):
             if NIGHTLY:
                 window.add_css_class("devel")
         window.present()
+
+    def do_shutdown(self):
+        # Never leave GeoClue fed after the app is gone.
+        if self.simulation is not None:
+            self.simulation.stop()
+        Adw.Application.do_shutdown(self)
+
+    def _on_stop_simulation(self, *_):
+        if self.simulation is not None:
+            self.simulation.stop()
 
     def _window(self):
         return self.props.active_window

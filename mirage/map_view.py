@@ -1,0 +1,89 @@
+"""The map: OpenStreetMap tiles through libshumate, a tap picks a point.
+Two markers: the simulated point (filled) and the position apps get
+from GeoClue (ring), to see that they match."""
+import gi
+
+gi.require_version("Shumate", "1.0")
+from gi.repository import GObject, Gtk, Shumate  # noqa: E402
+
+from mirage import REPO_URL, VERSION  # noqa: E402
+
+# A tap moves less than this; more is a drag of the map.
+TAP_SLOP_PX = 10
+POINT_ZOOM = 15
+
+
+class MapView(Gtk.Box):
+    """`picked(latitude, longitude)` when the user taps the map."""
+
+    __gsignals__ = {
+        "picked": (GObject.SignalFlags.RUN_FIRST, None, (float, float)),
+    }
+
+    def __init__(self):
+        super().__init__(vexpand=True, hexpand=True)
+        # The OSM tile usage policy asks for an identifying User-Agent.
+        Shumate.set_user_agent(f"Mirage/{VERSION} (+{REPO_URL})")
+        registry = Shumate.MapSourceRegistry.new_with_defaults()
+        self.simple = Shumate.SimpleMap(
+            hexpand=True, vexpand=True,
+            # Pinch or scroll to zoom; the buttons would sit under the
+            # setup banner on a phone.
+            show_zoom_buttons=False,
+            map_source=registry.get_by_id(Shumate.MAP_SOURCE_OSM_MAPNIK))
+        self.append(self.simple)
+        self.map = self.simple.get_map()
+        self.viewport = self.simple.get_viewport()
+        layer = Shumate.MarkerLayer.new(self.viewport)
+        self.simple.add_overlay_layer(layer)
+        self.point = self._marker(layer, "mirage-point", "Simulated position")
+        self.reported = self._marker(layer, "mirage-reported",
+                                     "Position apps get")
+        click = Gtk.GestureClick()
+        click.connect("pressed", self._on_pressed)
+        click.connect("released", self._on_released)
+        self.map.add_controller(click)
+        self._press = None
+
+    @staticmethod
+    def _marker(layer, css_class, label):
+        dot = Gtk.Box(css_classes=[css_class], width_request=22,
+                      height_request=22, tooltip_text=label)
+        dot.update_property([Gtk.AccessibleProperty.LABEL], [label])
+        marker = Shumate.Marker(child=dot, visible=False)
+        layer.add_marker(marker)
+        return marker
+
+    def _on_pressed(self, _gesture, n_press, x, y):
+        self._press = (x, y) if n_press == 1 else None
+
+    def _on_released(self, _gesture, _n_press, x, y):
+        if self._press is None:
+            return
+        dx, dy = x - self._press[0], y - self._press[1]
+        self._press = None
+        if dx * dx + dy * dy > TAP_SLOP_PX * TAP_SLOP_PX:
+            return
+        latitude, longitude = self.viewport.widget_coords_to_location(
+            self.map, x, y)
+        self.emit("picked", latitude, max(-180.0, min(180.0, longitude)))
+
+    def show_point(self, latitude, longitude):
+        self.point.set_location(latitude, longitude)
+        self.point.set_visible(True)
+
+    def show_reported(self, location):
+        """`location`: (latitude, longitude) or None to hide."""
+        if location is None:
+            self.reported.set_visible(False)
+            return
+        self.reported.set_location(*location)
+        self.reported.set_visible(True)
+
+    def center(self, latitude, longitude, zoom=None):
+        if zoom is not None:
+            self.viewport.set_zoom_level(zoom)
+        self.map.center_on(latitude, longitude)
+
+    def zoom(self):
+        return self.viewport.get_zoom_level()

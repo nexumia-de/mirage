@@ -8,9 +8,11 @@ finish-args:
   - --socket=fallback-x11
   - --socket=wayland
   - --device=dri
-  # How the simulated position reaches GeoClue (socket, network or a host
-  # helper) is decided in docs/geoclue.md; the permissions it needs are
-  # added together with that code.
+  # Map tiles from tile.openstreetmap.org.
+  - --share=network
+  # The NMEA socket GeoClue reads (docs/decisions/geoclue-nmea-socket.md);
+  # the directory exists only after the one-time host setup.
+  - --filesystem=/var/lib/mirage
 cleanup:
   - /include
   - /lib/pkgconfig
@@ -23,6 +25,10 @@ cleanup:
 # texts into /app/share/licenses/<app id>/<module>/, which CI checks.
 # Inventory with licences: docs/dependencies.md.
 modules:
+  # The map widget, from the toolkit submodule at the tag the
+  # phosh-toolkit module below pins (phosh-toolkit docs/toolkit-usage.md).
+  - toolkit/flatpak/libshumate.yml
+
   # Shared code: settings, style, feedback (phosh-toolkit
   # docs/shared-connection.md), next to Mirage's package in site-packages.
   - name: phosh-toolkit
@@ -48,4 +54,5 @@ modules:
           - build-dir
           - repo
           - tests
+          - toolkit
           - .phosh-toolkit

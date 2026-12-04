@@ -1,8 +1,8 @@
 """The window: one navigation view (swipe back everywhere) with toasts.
-Its root is the start page until the simulation pages exist."""
+Its root is the map page; setup and saved places are pushed onto it."""
 from gi.repository import Adw, Gio, Gtk
 
-from mirage import APP_ID, NAME
+from mirage import NAME, coordinates, places
 
 
 class Window(Adw.ApplicationWindow):
@@ -13,24 +13,25 @@ class Window(Adw.ApplicationWindow):
         self.set_size_request(360, 294)
         self.settings_store = settings_store
         self.settings = settings_store.load()
+        self.simulation = app.simulation
+        self.places = places.Store()
+        for name, callback in (("places", self._on_places),
+                               ("setup", self._on_setup),
+                               ("enter-coordinates", self._on_enter),
+                               ("save-place", self._on_save_place)):
+            action = Gio.SimpleAction.new(name, None)
+            action.connect("activate", callback)
+            self.add_action(action)
         self.nav = Adw.NavigationView(vexpand=True)
         self.toasts = Adw.ToastOverlay(child=self.nav)
         self.set_content(self.toasts)
-        self.nav.replace([self.start_page()])
-
-    def start_page(self):
-        header = Adw.HeaderBar()
-        header.pack_end(self.menu_button())
-        status = Adw.StatusPage(
-            icon_name=f"{APP_ID}-symbolic", title=NAME,
-            description="Simulate a position or drive a track for the "
-                        "location and navigation apps on this device.")
-        view = Adw.ToolbarView(content=status)
-        view.add_top_bar(header)
-        return Adw.NavigationPage(title=NAME, tag="start", child=view)
+        from mirage.map_page import MapPage
+        self.map_page = MapPage(self)
+        self.nav.replace([self.map_page])
 
     def menu_model(self):
         menu = Gio.Menu()
+        menu.append("Host Setup", "win.setup")
         menu.append("Preferences", "app.preferences")
         menu.append("Report a Problem…", "app.report-problem")
         menu.append(f"About {NAME}", "app.about")
@@ -42,6 +43,32 @@ class Window(Adw.ApplicationWindow):
                                 menu_model=self.menu_model())
         button.update_property([Gtk.AccessibleProperty.LABEL], ["Main Menu"])
         return button
+
+    def _on_places(self, *_):
+        from mirage.places_page import PlacesPage
+        self.nav.push(PlacesPage(self))
+
+    def _on_setup(self, *_):
+        from mirage.setup_page import SetupPage
+        self.nav.push(SetupPage(self))
+
+    def _on_enter(self, *_):
+        from mirage.dialogs import coordinates_dialog
+        coordinates_dialog(
+            self.map_page.point(),
+            lambda lat, lon: self.map_page.set_point(lat, lon, center=True),
+        ).present(self)
+
+    def _on_save_place(self, *_):
+        point = self.map_page.point()
+        if point is None:
+            return
+        from mirage.dialogs import place_name_dialog
+
+        def save(name):
+            self.places.add(places.place(name, *point))
+            self.toast(f"“{name}” saved")
+        place_name_dialog(coordinates.format(*point), save).present(self)
 
     def toast(self, title):
         self.toasts.add_toast(Adw.Toast(title=title))

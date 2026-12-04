@@ -1,13 +1,31 @@
 ---
 type: Concept
 title: GeoClue as the way in
-description: How a simulated position reaches the apps on Phosh (GeoClue's NMEA socket, network NMEA through Avahi, the static file), what the Flatpak sandbox allows for each, and the open questions M0 answers on the phone.
+description: How a simulated position reaches the apps on Phosh. Verified in GeoClue's source - the NMEA socket (GeoClue connects as a client), which sentences and fields it reads, how HDOP becomes accuracy, how the locator picks between Mirage and the real GPS. Also where the socket lives so the Flatpak and GeoClue both reach it, and what only the phone can confirm.
 tags: [geoclue, nmea, flatpak, sandbox, location]
-generated: { by: claude-code/2.1.333, at: 2026-12-01T07:30:00Z }
+generated: { by: claude-code/2.1.336, at: 2026-12-04T18:40:00Z }
 sources:
   - id: conf
-    resource: https://gitlab.freedesktop.org/geoclue/geoclue/-/blob/master/data/geoclue.conf.in
-    title: GeoClue data/geoclue.conf.in on master, read 2026-12-01
+    resource: https://gitlab.freedesktop.org/geoclue/geoclue/-/blob/d76cf140b13c372adf148d0e9d562b94ad4e5910/data/geoclue.conf.in
+    title: GeoClue data/geoclue.conf.in at d76cf14 (2.8.2+6), read 2026-12-04
+  - id: nmea
+    resource: https://gitlab.freedesktop.org/geoclue/geoclue/-/blob/d76cf140b13c372adf148d0e9d562b94ad4e5910/src/gclue-nmea-source.c
+    title: GeoClue src/gclue-nmea-source.c at d76cf14
+  - id: location
+    resource: https://gitlab.freedesktop.org/geoclue/geoclue/-/blob/d76cf140b13c372adf148d0e9d562b94ad4e5910/src/gclue-location.c
+    title: GeoClue src/gclue-location.c and gclue-nmea-utils.c at d76cf14
+  - id: locator
+    resource: https://gitlab.freedesktop.org/geoclue/geoclue/-/blob/d76cf140b13c372adf148d0e9d562b94ad4e5910/src/gclue-locator.c
+    title: GeoClue src/gclue-locator.c at d76cf14
+  - id: config
+    resource: https://gitlab.freedesktop.org/geoclue/geoclue/-/blob/d76cf140b13c372adf148d0e9d562b94ad4e5910/src/gclue-config.c
+    title: GeoClue src/gclue-config.c and NEWS at d76cf14
+  - id: unit
+    resource: https://gitlab.freedesktop.org/geoclue/geoclue/-/blob/d76cf140b13c372adf148d0e9d562b94ad4e5910/data/geoclue.service.in
+    title: GeoClue data/geoclue.service.in at d76cf14
+  - id: flatpak
+    resource: https://github.com/flatpak/flatpak/blob/7f83d9ed987b3bc00aeff005cca4ff7df09f635a/common/flatpak-exports.c
+    title: Flatpak common/flatpak-exports.c (dont_export_in) at 7f83d9e, read 2026-12-04
 ---
 
 # Why GeoClue
@@ -23,49 +41,105 @@ do not see it (backlog).
 
 # Ways in that GeoClue offers
 
-Verified in `geoclue.conf.in`[^conf]:
-
 | Source | How it is fed | Config |
 |---|---|---|
-| Network NMEA | NMEA over TCP from services announced through Avahi as `_nmea-0183._tcp` | `[network-nmea] enable=true` (the default) |
-| NMEA socket | NMEA from a Unix socket | `[network-nmea] nmea-socket=<path>` (commented out by default, example `/var/run/gps-share.sock`) |
-| Static | The file `/etc/geolocation` (format in `geoclue(5)`) | `[static-source] enable=true`; the file says to disable the other sources so they do not override it |
+| Network NMEA | NMEA over TCP from services announced through Avahi as `_nmea-0183._tcp` | `[network-nmea] enable=true` (the default)[^conf] |
+| NMEA socket | NMEA from a Unix socket | `[network-nmea] nmea-socket=<path>` (since 2.6.0)[^config] |
+| Static | The file `/etc/geolocation` | `[static-source] enable=true` |
 
-Only the two NMEA ways can move the position at 1 Hz from an app; the
-static file needs root for every change and suits a fixed position at
-most.
+Mirage uses the **NMEA socket**:
+[decision](decisions/geoclue-nmea-socket.md).
 
-# What the Flatpak sandbox allows
+# The NMEA socket, verified in the source
 
-- Mirage cannot change `/etc` or GeoClue's configuration. Every way in
-  needs a **one-time setup on the host** by the user (a GeoClue
-  drop-in, at least), which the app explains (M1).
-- **NMEA socket**: GeoClue opens the socket path as a client
-  (unverified: read the source); Mirage would create and serve it.
-  Open: a path that both Mirage's sandbox and the GeoClue daemon's user
-  can reach (`--filesystem=` cannot expose every host path, and
-  `$XDG_RUNTIME_DIR` is private to the user).
-- **Network NMEA**: Mirage listens on TCP and announces the service
-  through Avahi (`--share=network`, `--system-talk-name=org.freedesktop.Avahi`).
-  Open: Avahi announces on the network interfaces, so other devices on
-  the same network would see the simulated position; whether a
-  service on loopback only is resolvable; whether it works on mobile
-  data without Wi-Fi.
-- `flatpak-spawn --host` (a host helper started from the sandbox) is
-  ruled out: it gives up the sandbox.
+At GeoClue d76cf14 (2.8.2 plus 6 commits, 2026-11-22):
 
-# Open questions for M0
+- **GeoClue is the client.** It reads `nmea-socket` at start and adds it
+  as a service with accuracy level EXACT; when an app asks for the
+  location it connects with `g_socket_client_connect_async` to a
+  `GUnixSocketAddress` (a path, not abstract)[^nmea]. Mirage creates and
+  listens on the socket.
+- **Reconnects.** A failed connect or a closed stream marks the service
+  broken; after `SERVICE_UNBREAK_TIME` (5 s) it is tried again[^nmea].
+  So Mirage may start before or after GeoClue, and GeoClue falls back
+  when Mirage stops.
+- **Avahi is independent.** The socket service is added whether or not
+  Avahi runs, and survives Avahi going away[^nmea].
+- **Reading.** Lines end at `\r` or `\n`. After each line GeoClue keeps
+  reading while its buffer holds another complete line and keeps the
+  last GGA and RMC; then it builds one location from both. Sentences
+  written in one go are therefore combined[^nmea].
+- **Sentence type** is matched at `msg+3` after `$`, so any talker ID
+  (`GP`, `GN`, …) works. The checksum is not checked[^location].
+- **GGA** needs at least 11 fields; quality `0` is ignored. Used: time,
+  latitude, longitude, HDOP, altitude in `M`[^location].
+- **RMC** needs at least 12 fields and status `A`. Used: time,
+  latitude, longitude, speed in knots, course. `0.0,0.0` for speed and
+  course means both unknown. Alone, it gets accuracy 5 m, or the
+  previous fix's accuracy and altitude if that is under 5 s old; an RMC
+  older than the previous fix is dropped[^location].
+- **Time.** The NMEA time of day on today's UTC date; a time more than
+  the threshold in the future is taken as yesterday's; no or bad time
+  means now[^location].
+- **Accuracy from HDOP** in steps: ≤ 1 → 0 m, ≤ 2 → 1 m, ≤ 5 → 3 m,
+  ≤ 10 → 50 m, ≤ 20 → 100 m, else 300 m[^location]. Mirage offers
+  exactly these steps (1, 3, 50, 100, 300 m; `mirage/nmea.py`).
 
-1. Which way works on the phone (postmarketOS, GeoClue version there)
-   and which permissions and host setup it needs.
-2. Which NMEA sentences GeoClue reads (expected `GGA` and `RMC`,
-   unverified) and how it derives accuracy (HDOP?).
-3. How GeoClue chooses between Mirage and the real GPS while both
-   deliver: by accuracy, by time? Do the real sources have to be
-   disabled during a simulation, and can that be done without root
-   each time?
-4. What GeoClue reports when Mirage stops: back to the real sources
-   without a restart?
+# How GeoClue chooses between Mirage and the real GPS
 
-Answers go here and into a decision record; the M0 issue closes with
-them.
+`set_location` in the locator[^locator]:
+
+- A location with unknown accuracy, or older than the current one, is
+  dropped.
+- The NMEA source and the modem GPS are both **priority sources**. A
+  priority source's fix better than 20 m takes a lock; while the lock is
+  younger than 30 s, fixes from other sources are ignored.
+- Both are priority sources, so **Mirage and a modem GPS with a fix
+  would alternate**. Hence the host setup also sets
+  `[modem-gps] enable=false`.
+- On devices whose GPS comes through `gnss-share` on GeoClue's
+  `nmea-socket`, Mirage's drop-in replaces that path (only one socket
+  per config). Either way, while the setup is in place the phone's own
+  GPS is not used; the setup page says so and shows the undo command.
+- After Mirage stops, Wi-Fi and cell locations (not priority sources)
+  are accepted again once the lock is 30 s old.
+
+# Configuration
+
+- Files `*.conf` in `/etc/geoclue/conf.d/` are read after
+  `geoclue.conf`, in name order, later keys winning (since 2.7.0)[^config].
+  Mirage's file is `90-mirage.conf`.
+- The configuration is read once when the daemon starts[^config]. GeoClue
+  exits after 60 s without clients (`--timeout`); a phone restart is the
+  sure way to apply a change.
+
+# Where the socket lives
+
+- GeoClue's systemd unit has `ProtectSystem=strict` (read-only `/usr`,
+  `/etc`, …) and `ProtectHome=true` (no `/home`)[^unit]. Connecting to a
+  socket on a read-only mount works (the read-only check covers regular
+  files, directories and links); `/home` is out.
+- Flatpak refuses to export `/.flatpak-info`, `/app`, `/dev`, `/etc`,
+  `/proc`, `/run/flatpak`, `/run/host`, `/usr`, the merged `/bin`,
+  `/lib`, `/sbin` and their parents (so not `/run` as a whole)[^flatpak].
+  `/var/lib/mirage` is allowed; a path that does not exist at start is
+  skipped, so Mirage must be restarted after the setup.
+- `$XDG_RUNTIME_DIR` is mode 700, so GeoClue's user cannot reach it.
+
+So the socket is `/var/lib/mirage/nmea.sock`: a directory the setup
+creates once, owned by the user, persistent (no boot-time setup on
+OpenRC or systemd), exported with `--filesystem=/var/lib/mirage`. Mirage
+sets the socket to mode 666 so GeoClue's user can connect; it never
+reads what a client sends.
+
+# Still to confirm on the phone
+
+These need postmarketOS on the phone ([owner checks](owner-checks.md)):
+
+1. The GeoClue version there is 2.7.0 or later and built with the NMEA
+   source (`-Dnmea-source`); the setup command works with `sudo` or
+   `doas`.
+2. GNOME Maps shows the simulated point, and the "apps get" line in
+   Mirage matches it.
+3. After Stop and 30 s the device falls back to Wi-Fi or cell
+   positions; after the undo command and a restart the GPS works again.
