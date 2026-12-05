@@ -1,9 +1,23 @@
 """The simulation shows a notification with Stop while it runs and
 withdraws it on stop; no GTK."""
+import socket
+
+import gi
 import pytest
+
+gi.require_version("Gio", "2.0")
+from gi.repository import GLib  # noqa: E402
 
 from mirage import places
 from mirage.simulation import NOTIFICATION_ID, STOP_ACTION, Simulation
+
+
+def spin(until, timeout_ms=3000):
+    context = GLib.MainContext.default()
+    deadline = GLib.get_monotonic_time() + timeout_ms * 1000
+    while not until() and GLib.get_monotonic_time() < deadline:
+        context.iteration(False)
+    assert until()
 
 
 class FakeApp:
@@ -21,7 +35,7 @@ class FakeApp:
 def simulation(tmp_path):
     simulation = Simulation(FakeApp(), path=str(tmp_path / "nmea.sock"))
     yield simulation
-    simulation.stop()
+    simulation.close()
 
 
 def test_notification_while_running(simulation):
@@ -104,3 +118,19 @@ def test_feeder_sends_nothing_while_signal_is_lost(tmp_path):
             pass
     feeder.stop()
     assert data.count(b"$GPGGA") == 1
+
+
+def test_stop_keeps_the_socket_for_apps_that_stay_open(simulation):
+    simulation.start(52.5, 13.4)
+    client = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    client.connect(simulation.feeder.path)
+    spin(lambda: simulation.readers == 1)
+    assert simulation.idle_readers == 0
+    simulation.stop()
+    assert not simulation.running and simulation.readers == 1
+    assert simulation.idle_readers == 1
+    simulation.start(48.1, 11.6)
+    assert simulation.readers == 1 and simulation.idle_readers == 0
+    simulation.close()
+    assert simulation.readers == 0
+    client.close()

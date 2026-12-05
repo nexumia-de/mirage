@@ -12,8 +12,8 @@ sources:
 
 # Status
 
-Accepted (2026-12-04), from the source[^geoclue]; to be confirmed on the
-phone (issue #2).
+Accepted (2026-12-04), from the source[^geoclue]; confirmed on the phone
+(issue #2), amended 2026-12-05 for reconnects (issue #26).
 
 # Context
 
@@ -24,8 +24,10 @@ host helper started with `flatpak-spawn --host`.
 
 # Decision
 
-- Mirage listens on the Unix socket `/var/lib/mirage/nmea.sock` and
-  writes GGA and RMC once a second to every connected reader.
+- Mirage listens on the Unix socket `/var/lib/mirage/nmea.sock` from the
+  first Start until the app closes and writes GGA and RMC once a second
+  to every connected reader while a simulation runs. Stop only stops
+  sending.
 - The host setup, a file the setup page saves and the user runs with
   `sudo sh ~/mirage-setup.sh` (or one line to paste), creates
   `/var/lib/mirage` owned by the user and writes
@@ -37,9 +39,12 @@ host helper started with `flatpak-spawn --host`.
 
 # Why
 
-- GeoClue connects to the socket as a client and retries every 5 s, so
-  Mirage serves only while it simulates and GeoClue falls back on its
-  own afterwards.
+- GeoClue connects to the socket as a client. It retries every 5 s only
+  while connecting fails; it does not reconnect after Mirage closes an
+  open connection (phone, issue #26). So Mirage keeps the socket and
+  the connections up while the app runs and only stops sending on Stop.
+  An app that stays open then gets the next Start. Without the
+  connection GeoClue would never see it.
 - Network NMEA would announce the simulated position to every device
   on the Wi-Fi through Avahi, needs the network and Avahi permissions,
   and does not work without Avahi. The static file needs root for every
@@ -53,6 +58,12 @@ host helper started with `flatpak-spawn --host`.
   simulation; the setup page says so.
 
 # Consequences
+
+- After Stop, a location app that stays open keeps the last simulated
+  position; the real position comes back only once the location apps
+  are closed. Mirage says so in the status line.
+- The socket exists while Mirage is open, not only while it simulates.
+  Mirage sends nothing then; closing the app removes it.
 
 - While the setup is in place the phone's own GPS is unused, also when
   Mirage is not running. The undo command and a restart bring it back.

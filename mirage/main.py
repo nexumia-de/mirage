@@ -124,7 +124,7 @@ class Application(Adw.Application):
     def do_shutdown(self):
         # Never leave GeoClue fed after the app is gone.
         if self.simulation is not None:
-            self.simulation.stop()
+            self.simulation.close()
         Adw.Application.do_shutdown(self)
 
     def _on_stop_simulation(self, *_):

@@ -23,7 +23,8 @@ Each line is a GitHub issue; the [roadmap](roadmap.md) has the goals.
 - Map page: OSM map, tap or long-press to set the point, coordinate
   entry (decimal and `geo:` URI).
 - Simulation control: start/stop in the bottom bar, notification with
-  Stop while active, stop on quit.
+  Stop while active, stop on quit. The socket and the connections stay
+  up until quit, so apps that stay open see the next start.
 - Host setup page: detect whether GeoClue is set up for Mirage, show
   the one command with a copy button, check again.
 - Check what apps see: GeoClue's position through the location portal

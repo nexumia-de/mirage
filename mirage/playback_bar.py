@@ -191,7 +191,8 @@ class PlaybackBar(Gtk.Box):
     def status_text(self, playing, current):
         if not playing:
             return f"{pb.clock(current.duration / current.multiplier)} · " \
-                   f"{current.length / 1000:.1f} km · not simulated"
+                   f"{current.length / 1000:.1f} km · not simulated" \
+                   + self.page.open_apps_note()
         if current.in_signal_loss():
             return "Signal lost (tunnel) · apps get no position"
         if current.finished:

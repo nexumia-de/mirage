@@ -11,3 +11,6 @@
 * **Update**: Setup as a saved file (`sudo sh ~/mirage-setup.sh`, undo file likewise) that also restarts GeoClue; [GeoClue](geoclue.md) records the owner's phone (Nura edge, GeoClue 2.8.2, sudo-rs).
 * **Update**: Tracks: GPX reader and writer (`mirage/gpx.py`), playback at 1 Hz with interpolation, speed, heading, real time or a set speed, multiplier, pause, seek, loop, noise and a tunnel stretch (`mirage/playback.py`), saved tracks as GPX files (`mirage/tracks.py`), tracks page with import and drawing, playback bar, realism in Preferences, command line control (`mirage/cli.py`). The feeder takes a per-second source and sends nothing while the signal is lost. [Design](design.md) screens.
 * **Update**: [GeoClue](geoclue.md): end-to-end test on the phone passed (`where-am-i` got the fed position); finding: a cached IP location comes first, hence the setup option Only the Simulated Position (`host_setup.EXCLUSIVE`).
+
+## 2026-12-06
+* **Update**: Issue #26: GeoClue does not reconnect after Mirage closes an open connection, so Stop no longer closes the socket or the connections (`Feeder.stop` stops sending, `Feeder.close` on quit); the status line says that open apps keep the last position until closed. [GeoClue](geoclue.md) (Reconnects, Still to confirm) and the [decision](decisions/geoclue-nmea-socket.md) (Why, Consequences) describe the observed behaviour.

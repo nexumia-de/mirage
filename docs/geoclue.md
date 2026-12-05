@@ -61,8 +61,18 @@ At GeoClue d76cf14 (2.8.2 plus 6 commits, 2026-11-22):
   listens on the socket.
 - **Reconnects.** A failed connect or a closed stream marks the service
   broken; after `SERVICE_UNBREAK_TIME` (5 s) it is tried again[^nmea].
-  So Mirage may start before or after GeoClue, and GeoClue falls back
-  when Mirage stops.
+  So Mirage may start before or after GeoClue. On the phone (issue #26,
+  2026-12-05) the retry runs only while connecting fails (no socket
+  yet). After Mirage closed an open connection, an app that stayed open
+  got no new position and GeoClue made no more connect attempts (journal),
+  neither for a later Start nor as a fall-back to the real position
+  within 60 s. Only when every location app had closed did a new app
+  get the new simulation, or after Stop the real position (GeoIP).
+  Mirage therefore keeps the socket and the connections for the whole
+  app session: Stop only stops sending, closing the app ends them
+  ([decision](decisions/geoclue-nmea-socket.md)). An app that stays open
+  keeps the last simulated position after Stop until it is closed; the
+  status line says so.
 - **Avahi is independent.** The socket service is added whether or not
   Avahi runs, and survives Avahi going away[^nmea].
 - **Reading.** Lines end at `\r` or `\n`. After each line GeoClue keeps
@@ -166,5 +176,11 @@ These need postmarketOS on the phone ([owner checks](owner-checks.md)):
    description "GPS GGA+RMC", about once a second, with no permission
    prompt; GeoClue logged no NMEA errors; the socket was removed on stop.
    Open: GNOME Maps showing the point, the app's own "apps get" line.
-3. After Stop and 30 s the device falls back to Wi-Fi or cell
-   positions; after the undo command and a restart the GPS works again.
+3. Observed 2026-12-05 (issue #26): with an app open the whole time, Stop
+   does not bring back the real position, and a closed connection is not
+   reopened by GeoClue; see Reconnects. The real position (GeoIP) returns
+   only after all location apps are closed. Open: that Start → Stop →
+   Start with the socket kept up reaches the open app (fix of #26, to be
+   confirmed on the phone), and Wi-Fi or cell positions after the 30 s
+   lock once the apps are closed.
+4. After the undo command and a restart the GPS works again.

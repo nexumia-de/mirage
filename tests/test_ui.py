@@ -54,7 +54,7 @@ def window(app, tmp_path, monkeypatch):
     window.present()
     iterate()
     yield window
-    app.simulation.stop()
+    app.simulation.close()
     window.destroy()
 
 
@@ -91,6 +91,26 @@ def test_pick_start_move_stop(app, window):
     assert not app.simulation.running
     assert page.start.get_label() == "Start"
     assert not page.map.reported.get_visible()
+
+
+def test_stop_tells_that_open_apps_keep_the_last_position(app, window):
+    import socket
+    page = window.map_page
+    page.set_point(52.5, 13.4)
+    page.start.emit("clicked")
+    client = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    client.connect(app.simulation.feeder.path)
+    ctx = GLib.MainContext.default()
+    while not app.simulation.readers:
+        ctx.iteration(False)
+    page.start.emit("clicked")
+    iterate()
+    assert not app.simulation.running
+    assert "keep the last position until you close them" in \
+        page.status.get_label()
+    page.start.emit("clicked")
+    assert app.simulation.running and app.simulation.readers == 1
+    client.close()
 
 
 def test_start_without_socket_directory_shows_why(app, window, tmp_path):
