@@ -41,6 +41,7 @@ class Feeder(GObject.Object):
         self._service = None
         self._timer = 0         # ticks while sending
         self._readers = {}      # connection -> write pending
+        self._fed = set()       # readers that got a position
 
     @property
     def running(self):
@@ -56,6 +57,12 @@ class Feeder(GObject.Object):
     def readers(self):
         return len(self._readers)
 
+    @property
+    def fed_readers(self):
+        """Readers that got a position since they connected: after a
+        stop GeoClue keeps the last one for the apps that are open."""
+        return len(self._fed)
+
     def start(self, fix):
         """Raises GLib.Error if the socket cannot be created (missing
         host setup: docs/geoclue.md)."""
@@ -66,10 +73,7 @@ class Feeder(GObject.Object):
             self._open()
         self._timer = GLib.timeout_add(self.interval_ms, self._on_tick)
         # Apps that stayed open get the position now, not a second later.
-        data = self._last = self._encode(fix)
-        if data is not None:
-            for connection in list(self._readers):
-                self._send(connection, data)
+        self._broadcast(fix)
 
     def stop(self):
         """Stops sending; the socket and the readers stay."""
@@ -106,6 +110,7 @@ class Feeder(GObject.Object):
         for connection in list(self._readers):
             connection.close_async(GLib.PRIORITY_DEFAULT, None, None)
         self._readers.clear()
+        self._fed.clear()
         self._remove_stale_socket()
         if had_readers:
             self.emit("readers-changed", 0)
@@ -153,17 +158,21 @@ class Feeder(GObject.Object):
         return GLib.Bytes.new(nmea.sentences(fix).encode("ascii"))
 
     def _on_tick(self):
-        fix = self.source() if self.source is not None else self.fix
+        self._broadcast(self.source() if self.source is not None
+                        else self.fix)
+        return GLib.SOURCE_CONTINUE
+
+    def _broadcast(self, fix):
         data = self._last = self._encode(fix)
         if data is not None:
             for connection in list(self._readers):
                 self._send(connection, data)
-        return GLib.SOURCE_CONTINUE
 
     def _send(self, connection, data):
         if self._readers.get(connection):
             return              # previous second still pending: skip
         self._readers[connection] = True
+        self._fed.add(connection)
         connection.get_output_stream().write_bytes_async(
             data, GLib.PRIORITY_DEFAULT, None, self._on_written, connection)
 
@@ -180,6 +189,7 @@ class Feeder(GObject.Object):
     def _drop(self, connection):
         if self._readers.pop(connection, None) is None:
             return
+        self._fed.discard(connection)
         connection.close_async(GLib.PRIORITY_DEFAULT, None, None)
         log.debug("reader disconnected (%d)", self.readers)
         self.emit("readers-changed", self.readers)

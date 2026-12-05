@@ -35,8 +35,9 @@ class Simulation(GObject.Object):
 
     @property
     def idle_readers(self):
-        """Apps still connected after Stop: they keep the last position."""
-        return 0 if self.running else self.feeder.readers
+        """Readers that got a position and are still connected after
+        Stop: GeoClue keeps that position for the apps that are open."""
+        return 0 if self.running else self.feeder.fed_readers
 
     @property
     def readers(self):

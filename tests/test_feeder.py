@@ -114,9 +114,11 @@ def test_reader_that_connects_while_stopped_gets_the_next_start(feeder):
     feeder.stop()
     client = connect(feeder.path)
     spin(lambda: feeder.readers == 1)
+    assert feeder.fed_readers == 0
     buffer = bytearray()
     feeder.start(nmea.Fix(3.0, 2.0))
     receive(client, buffer, lambda data: b",0300.00000,N," in data)
+    assert feeder.fed_readers == 1
 
 
 def test_close_disconnects_readers(feeder):

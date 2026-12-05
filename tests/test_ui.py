@@ -101,8 +101,11 @@ def test_stop_tells_that_open_apps_keep_the_last_position(app, window):
     client = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     client.connect(app.simulation.feeder.path)
     ctx = GLib.MainContext.default()
-    while not app.simulation.readers:
+    deadline = GLib.get_monotonic_time() + 3_000_000
+    while (not app.simulation.readers
+           and GLib.get_monotonic_time() < deadline):
         ctx.iteration(False)
+    assert app.simulation.readers == 1
     page.start.emit("clicked")
     iterate()
     assert not app.simulation.running

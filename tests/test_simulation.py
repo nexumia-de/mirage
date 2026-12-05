@@ -134,3 +134,14 @@ def test_stop_keeps_the_socket_for_apps_that_stay_open(simulation):
     simulation.close()
     assert simulation.readers == 0
     client.close()
+
+
+def test_reader_that_connects_after_stop_keeps_no_position(simulation):
+    simulation.start(52.5, 13.4)
+    simulation.stop()
+    client = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    client.connect(simulation.feeder.path)
+    spin(lambda: simulation.readers == 1)
+    # GeoClue connected for an app opened after Stop: it got nothing.
+    assert simulation.idle_readers == 0
+    client.close()
