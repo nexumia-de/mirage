@@ -28,6 +28,11 @@ named in the item.
   version (`apk info geoclue` or the package manager's equivalent).
   Results go into "Still to confirm on the phone" in
   [GeoClue](geoclue.md).
+- [ ] #26: keep a location app open (`where-am-i` or GNOME Maps), Start
+  a point, Stop, Start another point: the open app follows the new
+  point and the status line says, after Stop, that open apps keep the
+  last position. Close the app: a newly opened one shows the real
+  position again.
 
 # Other repositories
 

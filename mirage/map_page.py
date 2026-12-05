@@ -255,6 +255,14 @@ class MapPage(Adw.NavigationPage):
         self.reported_error = message
         self.refresh()
 
+    def open_apps_note(self):
+        # GeoClue keeps an open app on the last position; the real one
+        # comes back only when the location apps are closed.
+        if self.simulation.idle_readers:
+            return (" · location apps that are open keep the last position"
+                    " until you close them")
+        return ""
+
     def reported_text(self):
         if self.reported_error:
             return f"cannot check what apps get: {self.reported_error}"
@@ -300,5 +308,5 @@ class MapPage(Adw.NavigationPage):
             return "Tap the map or enter coordinates to choose a position"
         here = coordinates.format(*point)
         if not self.simulation.running:
-            return f"{here} · not simulated"
+            return f"{here} · not simulated{self.open_apps_note()}"
         return f"Simulating {here} · {self.reported_text()}"

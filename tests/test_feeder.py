@@ -26,7 +26,7 @@ def spin(until, timeout_ms=3000):
 def feeder(tmp_path):
     feeder = Feeder(str(tmp_path / "nmea.sock"), interval_ms=50)
     yield feeder
-    feeder.stop()
+    feeder.close()
 
 
 def connect(path):
@@ -46,11 +46,12 @@ def receive(client, buffer, until):
     spin(step)
 
 
-def test_socket_open_to_geoclue_and_removed_on_stop(feeder):
+def test_socket_open_to_geoclue_and_removed_on_close(feeder):
     feeder.start(nmea.Fix(1.0, 2.0))
     mode = os.stat(feeder.path).st_mode
     assert stat.S_ISSOCK(mode) and mode & 0o777 == 0o666
-    feeder.stop()
+    feeder.close()
+    assert not feeder.serving
     assert not os.path.exists(feeder.path)
 
 
@@ -87,11 +88,44 @@ def test_reader_gets_gga_and_rmc_every_interval_and_new_fix(feeder):
     assert counts == [1, 0]
 
 
-def test_stop_disconnects_readers(feeder):
+def test_stop_keeps_the_connection_and_start_reaches_it_again(feeder):
+    feeder.start(nmea.Fix(1.0, 2.0))
+    client = connect(feeder.path)
+    buffer = bytearray()
+    receive(client, buffer, lambda data: data.count(b"$GPRMC") >= 1)
+    feeder.stop()
+    assert not feeder.running and feeder.serving and feeder.readers == 1
+    assert os.path.exists(feeder.path)
+    # Nothing goes out while stopped.
+    context = GLib.MainContext.default()
+    deadline = GLib.get_monotonic_time() + 300_000
+    while GLib.get_monotonic_time() < deadline:
+        context.iteration(False)
+    with pytest.raises(BlockingIOError):
+        client.recv(4096)
+    # A new point reaches the same open connection at once.
+    feeder.start(nmea.Fix(-1.5, 2.0))
+    receive(client, buffer, lambda data: b",0130.00000,S," in data)
+    assert feeder.readers == 1
+
+
+def test_reader_that_connects_while_stopped_gets_the_next_start(feeder):
+    feeder.start(nmea.Fix(1.0, 2.0))
+    feeder.stop()
+    client = connect(feeder.path)
+    spin(lambda: feeder.readers == 1)
+    assert feeder.fed_readers == 0
+    buffer = bytearray()
+    feeder.start(nmea.Fix(3.0, 2.0))
+    receive(client, buffer, lambda data: b",0300.00000,N," in data)
+    assert feeder.fed_readers == 1
+
+
+def test_close_disconnects_readers(feeder):
     feeder.start(nmea.Fix(1.0, 2.0))
     client = connect(feeder.path)
     spin(lambda: feeder.readers == 1)
-    feeder.stop()
+    feeder.close()
     buffer = bytearray()
 
     def closed():

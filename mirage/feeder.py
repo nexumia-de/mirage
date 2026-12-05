@@ -1,6 +1,8 @@
 """Serves the simulated position to GeoClue: a Unix socket that GeoClue
 connects to as a client (its `nmea-socket` option), GGA and RMC once a
-second to every connected reader. GLib and Gio only, no GTK."""
+second to every connected reader. The socket and the open connections
+outlive a stop (GeoClue does not reconnect to an app that is still
+open); only `close()` ends them. GLib and Gio only, no GTK."""
 import logging
 import os
 import stat
@@ -15,12 +17,15 @@ INTERVAL_MS = 1000
 
 
 class Feeder(GObject.Object):
-    """`start(fix)` serves `fix` until `stop()`; `fix` may be replaced at
+    """`start(fix)` sends `fix` until `stop()`; `fix` may be replaced at
     any time and goes out with the next second. With `source` set (a
     callable), each second's fix comes from `source()` instead; None
-    sends nothing that second (signal lost). `readers-changed(n)`
-    when GeoClue connects or disconnects: GeoClue connects only while an
-    app asks it for the location, and retries every 5 s otherwise."""
+    sends nothing that second (signal lost). `stop()` only stops
+    sending: the socket and the connections stay up, so a later
+    `start()` reaches apps that stayed open. `close()` ends everything.
+    `readers-changed(n)` when GeoClue connects or disconnects: GeoClue
+    connects only while an app asks it for the location, retries every
+    5 s while connecting fails and never after a closed connection."""
 
     __gsignals__ = {
         "readers-changed": (GObject.SignalFlags.RUN_FIRST, None, (int,)),
@@ -34,16 +39,29 @@ class Feeder(GObject.Object):
         self.source = None
         self._last = None       # what went out last second
         self._service = None
-        self._timer = 0
+        self._timer = 0         # ticks while sending
         self._readers = {}      # connection -> write pending
+        self._fed = set()       # readers that got a position
 
     @property
     def running(self):
+        """Sending a position."""
+        return self._timer != 0
+
+    @property
+    def serving(self):
+        """The socket is open (sending or not)."""
         return self._service is not None
 
     @property
     def readers(self):
         return len(self._readers)
+
+    @property
+    def fed_readers(self):
+        """Readers that got a position since they connected: after a
+        stop GeoClue keeps the last one for the apps that are open."""
+        return len(self._fed)
 
     def start(self, fix):
         """Raises GLib.Error if the socket cannot be created (missing
@@ -51,6 +69,22 @@ class Feeder(GObject.Object):
         self.fix = fix
         if self.running:
             return
+        if not self.serving:
+            self._open()
+        self._timer = GLib.timeout_add(self.interval_ms, self._on_tick)
+        # Apps that stayed open get the position now, not a second later.
+        self._broadcast(fix)
+
+    def stop(self):
+        """Stops sending; the socket and the readers stay."""
+        if not self.running:
+            return
+        GLib.source_remove(self._timer)
+        self._timer = 0
+        self._last = None
+        log.debug("stopped sending")
+
+    def _open(self):
         self._remove_stale_socket()
         service = Gio.SocketService()
         service.add_address(Gio.UnixSocketAddress.new(self.path),
@@ -62,14 +96,13 @@ class Feeder(GObject.Object):
         service.connect("incoming", self._on_incoming)
         service.start()
         self._service = service
-        self._timer = GLib.timeout_add(self.interval_ms, self._on_tick)
         log.debug("serving on %s", self.path)
 
-    def stop(self):
-        if not self.running:
+    def close(self):
+        """Stops sending and closes the socket and every connection."""
+        self.stop()
+        if not self.serving:
             return
-        GLib.source_remove(self._timer)
-        self._timer = 0
         self._service.stop()
         self._service.close()
         self._service = None
@@ -77,11 +110,11 @@ class Feeder(GObject.Object):
         for connection in list(self._readers):
             connection.close_async(GLib.PRIORITY_DEFAULT, None, None)
         self._readers.clear()
+        self._fed.clear()
         self._remove_stale_socket()
-        self._last = None
         if had_readers:
             self.emit("readers-changed", 0)
-        log.debug("stopped")
+        log.debug("closed")
 
     def _remove_stale_socket(self):
         try:
@@ -95,9 +128,10 @@ class Feeder(GObject.Object):
         log.debug("reader connected (%d)", self.readers)
         self.emit("readers-changed", self.readers)
         self._watch_close(connection)
-        data = self._last or self._encode(self.fix)
-        if data is not None:
-            self._send(connection, data)
+        if self.running:
+            data = self._last or self._encode(self.fix)
+            if data is not None:
+                self._send(connection, data)
         return True
 
     def _watch_close(self, connection):
@@ -124,17 +158,21 @@ class Feeder(GObject.Object):
         return GLib.Bytes.new(nmea.sentences(fix).encode("ascii"))
 
     def _on_tick(self):
-        fix = self.source() if self.source is not None else self.fix
+        self._broadcast(self.source() if self.source is not None
+                        else self.fix)
+        return GLib.SOURCE_CONTINUE
+
+    def _broadcast(self, fix):
         data = self._last = self._encode(fix)
         if data is not None:
             for connection in list(self._readers):
                 self._send(connection, data)
-        return GLib.SOURCE_CONTINUE
 
     def _send(self, connection, data):
         if self._readers.get(connection):
             return              # previous second still pending: skip
         self._readers[connection] = True
+        self._fed.add(connection)
         connection.get_output_stream().write_bytes_async(
             data, GLib.PRIORITY_DEFAULT, None, self._on_written, connection)
 
@@ -151,6 +189,7 @@ class Feeder(GObject.Object):
     def _drop(self, connection):
         if self._readers.pop(connection, None) is None:
             return
+        self._fed.discard(connection)
         connection.close_async(GLib.PRIORITY_DEFAULT, None, None)
         log.debug("reader disconnected (%d)", self.readers)
         self.emit("readers-changed", self.readers)

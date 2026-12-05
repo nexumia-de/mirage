@@ -34,6 +34,12 @@ class Simulation(GObject.Object):
         return self.feeder.running
 
     @property
+    def idle_readers(self):
+        """Readers that got a position and are still connected after
+        Stop: GeoClue keeps that position for the apps that are open."""
+        return 0 if self.running else self.feeder.fed_readers
+
+    @property
     def readers(self):
         return self.feeder.readers
 
@@ -88,6 +94,12 @@ class Simulation(GObject.Object):
         self.last_fix = None
         self.app.withdraw_notification(NOTIFICATION_ID)
         self.emit("changed")
+
+    def close(self):
+        """Stops and closes the socket; on quit only. After `stop()` it
+        stays open so apps that stayed open see the next start."""
+        self.stop()
+        self.feeder.close()
 
     def _fix(self):
         # Standing still: speed 0, heading unknown.
