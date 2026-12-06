@@ -72,8 +72,14 @@ class PlaybackBar(Gtk.Box):
 
         for row in (top, middle, bottom):
             self.append(row)
-        self.simulation.connect("tick", lambda *_: self.refresh())
-        self.simulation.connect("changed", lambda *_: self.refresh())
+        self._handlers = [
+            self.simulation.connect(name, lambda *_: self.refresh())
+            for name in ("tick", "changed")]
+
+    def detach(self):
+        for handler in self._handlers:
+            self.simulation.disconnect(handler)
+        self._handlers = []
 
     # Track and choices
 

@@ -1,6 +1,7 @@
 """The application: actions, style sheet, the simulation (stopped on
-quit, Stop from its notification), "Report a Problem…" and the About
-dialog."""
+quit, Stop from its notification; it keeps the app running in the
+background after the window is closed), "Report a Problem…" and the
+About dialog."""
 import logging
 import os
 from pathlib import Path
@@ -24,6 +25,7 @@ class Application(Adw.Application):
                          flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
         self.settings_store = None
         self.simulation = None
+        self.held = False
         for name, callback in (("about", self._on_about),
                                ("preferences", self._on_preferences),
                                ("stop-simulation", self._on_stop_simulation),
@@ -53,6 +55,7 @@ class Application(Adw.Application):
         saved = self.settings_store.load()
         style.apply(saved.style)
         self.simulation = Simulation(self, accuracy=saved.accuracy)
+        self.simulation.connect("changed", self._on_simulation_changed)
         # "Report a Problem…" (phosh-toolkit docs/feedback.md).
         feedback.install(self, repo=REPO, app_name=NAME, version=VERSION_LABEL)
 
@@ -63,6 +66,8 @@ class Application(Adw.Application):
             window = Window(self, self.settings_store)
             if NIGHTLY:
                 window.add_css_class("devel")
+            if self.simulation.running:
+                window.map_page.resume()
         window.present()
 
     def do_command_line(self, command_line):
@@ -126,6 +131,18 @@ class Application(Adw.Application):
         if self.simulation is not None:
             self.simulation.close()
         Adw.Application.do_shutdown(self)
+
+    def _on_simulation_changed(self, simulation):
+        """A running simulation holds the app: closing the window leaves
+        it running in the background, with its notification and Stop.
+        Stop releases it; without a window the app then quits, which
+        gives GeoClue the phone's GPS back."""
+        if simulation.running and not self.held:
+            self.hold()
+            self.held = True
+        elif not simulation.running and self.held:
+            self.held = False
+            self.release()
 
     def _on_stop_simulation(self, *_):
         if self.simulation is not None:
