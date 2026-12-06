@@ -68,6 +68,8 @@ class Application(Adw.Application):
         style.apply(saved.style)
         self.simulation = Simulation(self, accuracy=saved.accuracy)
         self.simulation.connect("changed", self._on_simulation_changed)
+        from mirage import demo
+        self.demo_reader = demo.start_reader()
         # "Report a Problem…" (phosh-toolkit docs/feedback.md).
         feedback.install(self, repo=REPO, app_name=NAME, version=VERSION_LABEL)
 

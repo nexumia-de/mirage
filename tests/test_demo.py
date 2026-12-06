@@ -12,7 +12,8 @@ DEMO = Path(__file__).resolve().parent / "data" / "demo"
 def restore(monkeypatch):
     monkeypatch.setattr(host_setup, "SOCKET_DIR", host_setup.SOCKET_DIR)
     monkeypatch.setattr(host_setup, "SOCKET_PATH", host_setup.SOCKET_PATH)
-    for name in ("XDG_CONFIG_HOME", "XDG_DATA_HOME"):
+    for name in ("XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME",
+                 "XDG_STATE_HOME"):
         monkeypatch.setenv(name, "/nonexistent")
     return monkeypatch
 
@@ -52,3 +53,21 @@ def test_screenshot_actions_name_demo_data():
     track = next(s for s in shots if s["name"] == "track")
     assert "Unter den Linden by car" in track["actions"][0]
     assert config["screenshots"]["env"][demo.ENV].endswith("tests/data/demo")
+
+
+def test_reader_connects_like_geoclue(tmp_path):
+    """The stand-in connects once the socket exists, so the status line
+    says GeoClue is reading instead of waiting."""
+    from gi.repository import GLib
+    from mirage.feeder import Feeder
+    from mirage import nmea
+    path = str(tmp_path / "nmea.sock")
+    reader = demo.Reader(path)
+    feeder = Feeder(path)
+    feeder.start(nmea.Fix(52.5, 13.4, accuracy=3, speed=0.0))
+    ctx = GLib.MainContext.default()
+    deadline = GLib.get_monotonic_time() + 3_000_000
+    while feeder.readers == 0 and GLib.get_monotonic_time() < deadline:
+        ctx.iteration(False)
+    assert feeder.readers == 1 and reader.connection is not None
+    feeder.close()
