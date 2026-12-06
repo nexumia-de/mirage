@@ -371,3 +371,25 @@ def test_new_window_shows_the_background_simulation(app, window):
     assert bar.loop.get_active() == playback.loop
     app.simulation.stop()
     again.destroy()
+
+
+def test_actions_for_scripts_and_screenshots(app, window):
+    """app.simulate-position, app.play-track and app.show-tracks reach
+    the window over D-Bus like the command line does."""
+    from gi.repository import GLib as G
+    from mirage import gpx
+    app.activate_action("simulate-position", G.Variant("(dd)", (52.5, 13.4)))
+    iterate()
+    assert app.simulation.running and app.simulation.point == (52.5, 13.4)
+    from pathlib import Path
+    demo = Path(__file__).parent / "data" / "demo" / "tracks"
+    track = gpx.parse((demo / "unter-den-linden.gpx").read_bytes()).tracks[0]
+    window.tracks.add(track)
+    app.activate_action("play-track", G.Variant("s", track.name))
+    iterate()
+    assert app.simulation.playback is not None
+    assert app.simulation.playback.track.name == track.name
+    app.activate_action("show-tracks", None)
+    iterate()
+    assert window.nav.get_visible_page().get_tag() != "map"
+    app.simulation.stop()

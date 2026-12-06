@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="Mirage demo data" xmlns="http://www.topografix.com/GPX/1/1">
+  <trk>
+    <name>Unter den Linden by car</name>
+    <trkseg>
+      <trkpt lat="52.51628" lon="13.37771"><time>2026-05-02T09:00:00Z</time></trkpt>
+      <trkpt lat="52.51666" lon="13.38080"><time>2026-05-02T09:00:26Z</time></trkpt>
+      <trkpt lat="52.51713" lon="13.38880"><time>2026-05-02T09:01:31Z</time></trkpt>
+      <trkpt lat="52.51747" lon="13.39490"><time>2026-05-02T09:02:21Z</time></trkpt>
+      <trkpt lat="52.51787" lon="13.39760"><time>2026-05-02T09:02:44Z</time></trkpt>
+      <trkpt lat="52.51862" lon="13.40080"><time>2026-05-02T09:03:12Z</time></trkpt>
+      <trkpt lat="52.51960" lon="13.40440"><time>2026-05-02T09:03:44Z</time></trkpt>
+      <trkpt lat="52.52050" lon="13.40850"><time>2026-05-02T09:04:19Z</time></trkpt>
+      <trkpt lat="52.52192" lon="13.41321"><time>2026-05-02T09:05:02Z</time></trkpt>
+    </trkseg>
+  </trk>
+</gpx>
