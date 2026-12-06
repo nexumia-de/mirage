@@ -25,10 +25,8 @@ def test_workflows_pin_the_manifest_toolkit():
 def test_dbus_activatable_with_a_service_file():
     """Phosh reaches the app by its id (notification Stop); the desktop
     file and the installed D-Bus service must agree."""
-    import pathlib
-    root = pathlib.Path(__file__).resolve().parents[1]
-    desktop = (root / "data" / "de.nexumia.Mirage.desktop").read_text()
+    desktop = (ROOT / "data" / "de.nexumia.Mirage.desktop").read_text()
     assert "DBusActivatable=true\n" in desktop
-    service = (root / "data" / "de.nexumia.Mirage.service.in").read_text()
+    service = (ROOT / "data" / "de.nexumia.Mirage.service.in").read_text()
     assert "Name=@APP_ID@\n" in service
     assert "--gapplication-service" in service
