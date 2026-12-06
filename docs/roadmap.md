@@ -67,7 +67,9 @@ signal loss; command line control for scripted tests.
 
 [Milestone M3](https://github.com/nexumia-de/mirage/milestone/4)
 
-**Goal**: version 0.1.0 installable from the shared repository.
+**Goal**: version 1.0.0 installable from the shared repository (the
+owner chose 1.0.0 over 0.1.0 on 2026-12-06: M0–M2 are complete and
+M4 only adds to them).
 
 **Exit criteria**: demo track and store screenshots from recorded data;
-release 0.1.0 tagged; the app listed in phosh-apps' `apps.txt`.
+release 1.0.0 tagged; the app listed in phosh-apps' `apps.txt`.
