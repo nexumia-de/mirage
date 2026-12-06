@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="Mirage demo data" xmlns="http://www.topografix.com/GPX/1/1">
+  <trk>
+    <name>Walk to the Englischer Garten</name>
+    <trkseg>
+      <trkpt lat="48.13715" lon="11.57549"><time>2026-05-03T15:00:00Z</time></trkpt>
+      <trkpt lat="48.13930" lon="11.57770"><time>2026-05-03T15:03:29Z</time></trkpt>
+      <trkpt lat="48.14260" lon="11.57760"><time>2026-05-03T15:07:53Z</time></trkpt>
+      <trkpt lat="48.14520" lon="11.58060"><time>2026-05-03T15:12:16Z</time></trkpt>
+      <trkpt lat="48.14920" lon="11.58700"><time>2026-05-03T15:20:04Z</time></trkpt>
+      <trkpt lat="48.15270" lon="11.59160"><time>2026-05-03T15:26:17Z</time></trkpt>
+    </trkseg>
+  </trk>
+</gpx>

@@ -1,0 +1,22 @@
+{
+ "version": 1,
+ "account": {
+  "items": [
+   {
+    "name": "Brandenburg Gate, Berlin",
+    "latitude": 52.51628,
+    "longitude": 13.37771
+   },
+   {
+    "name": "Hamburg Central Station",
+    "latitude": 53.55302,
+    "longitude": 10.00669
+   },
+   {
+    "name": "Marienplatz, Munich",
+    "latitude": 48.13715,
+    "longitude": 11.57549
+   }
+  ]
+ }
+}

@@ -3,8 +3,24 @@
 metainfo = "data/de.nexumia.Mirage.metainfo.xml"
 version-files = ["meson.build", "mirage/__init__.py"]
 
-# Shots with recorded tracks, never live data, come with the demo data
-# (milestone M3).
+# Recorded demo data, never live data (mirage/demo.py): two tracks and
+# three places at well-known landmarks; map tiles come from OSM.
+[screenshots]
+env = { MIRAGE_DEMO_DATA = "{root}/tests/data/demo" }
+expose = ["{root}/tests/data/demo"]
+delay = 4
+
 [[screenshots.shot]]
-name = "main"
-caption = "The start page"
+name = "position"
+caption = "Every location app on the phone sees the chosen position"
+actions = ["app.simulate-position((52.51628, 13.37771))"]
+
+[[screenshots.shot]]
+name = "track"
+caption = "A track played at its own pace for navigation tests"
+actions = ["app.play-track('Unter den Linden by car')"]
+
+[[screenshots.shot]]
+name = "tracks"
+caption = "Tracks imported from GPX files or drawn on the map"
+actions = ["app.show-tracks"]

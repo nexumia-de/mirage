@@ -249,6 +249,9 @@ class MapPage(Adw.NavigationPage):
     # What apps see (GeoClue through the location portal)
 
     def watch_reported(self):
+        from mirage import demo
+        if demo.active():
+            return              # no portal answer to depend on
         if self._location is None:
             from phosh_toolkit.location import Location
             self._location = Location(REPORTED_DISTANCE_M)

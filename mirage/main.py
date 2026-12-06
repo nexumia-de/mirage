@@ -29,12 +29,24 @@ class Application(Adw.Application):
         for name, callback in (("about", self._on_about),
                                ("preferences", self._on_preferences),
                                ("stop-simulation", self._on_stop_simulation),
+                               ("show-places", self._on_show("places")),
+                               ("show-tracks", self._on_show("tracks")),
                                ("quit", self._on_quit)):
             action = Gio.SimpleAction.new(name, None)
             action.connect("activate", callback)
             self.add_action(action)
+        # The command line's --position and --track as actions, for
+        # scripts over D-Bus (`gapplication action`) and the screenshots.
+        for name, kind, callback in (
+                ("simulate-position", "(dd)", self._on_simulate_position),
+                ("play-track", "s", self._on_play_track)):
+            action = Gio.SimpleAction.new(name, GLib.VariantType(kind))
+            action.connect("activate", callback)
+            self.add_action(action)
         self.set_accels_for_action("app.quit", ["<Control>q"])
         self.set_accels_for_action("app.preferences", ["<Control>comma"])
+        self.set_accels_for_action("app.show-places", ["<Control>p"])
+        self.set_accels_for_action("app.show-tracks", ["<Control>t"])
 
     def do_startup(self):
         Adw.Application.do_startup(self)
@@ -153,6 +165,29 @@ class Application(Adw.Application):
         if self.simulation is not None:
             self.simulation.stop()
 
+    def _on_show(self, page):
+        """Opens a page of the window (app.* so D-Bus can reach it)."""
+        def show(*_):
+            self.activate()
+            self._window().activate_action(f"win.{page}", None)
+        return show
+
+    def _on_simulate_position(self, _action, value):
+        from mirage import cli
+        self._run_action(cli.Command(position=tuple(value.unpack())))
+
+    def _on_play_track(self, _action, value):
+        from mirage import cli
+        self._run_action(cli.Command(track=value.get_string()))
+
+    def _run_action(self, command):
+        self.activate()
+        try:
+            self.run_command(command)
+        except (ValueError, OSError, GLib.Error) as error:
+            from mirage import host_setup
+            log.warning("%s", host_setup.explain(error))
+
     def _window(self):
         return self.props.active_window
 
@@ -190,4 +225,6 @@ def main(argv):
     logging.basicConfig(format="mirage: %(name)s: %(message)s")
     if os.environ.get("MIRAGE_DEBUG"):
         log.setLevel(logging.DEBUG)
+    from mirage import demo
+    demo.setup()
     return Application().run(argv)
