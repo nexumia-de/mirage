@@ -156,3 +156,11 @@ def test_geoclue_is_claimed_on_start_not_at_construction(simulation, tmp_path):
     assert mode.read_text() == "mirage\n"
     simulation.close()
     assert mode.read_text() == "gps\n"
+
+
+def test_close_without_claim_leaves_the_mode_alone(tmp_path):
+    """An activation that only delivered a notification action never
+    claimed GeoClue, so quitting does not wake the host helper."""
+    simulation = Simulation(FakeApp(), path=str(tmp_path / "nmea.sock"))
+    simulation.close()
+    assert not (tmp_path / "mode").exists()

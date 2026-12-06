@@ -232,8 +232,7 @@ class MapPage(Adw.NavigationPage):
         playback = self.simulation.playback
         if playback is not None:
             self.select_track(None, playback.track, keep_running=True)
-            self.playback_bar.playback = playback
-            self.playback_bar.refresh()
+            self.playback_bar.adopt(playback)
         elif self.simulation.point is not None:
             self.map.show_point(*self.simulation.point)
         self.refresh()
@@ -245,6 +244,10 @@ class MapPage(Adw.NavigationPage):
         self.playback_bar.detach()
         if self._location is not None:
             self._location.stop()
+            # A portal start still pending may answer later.
+            for handler in self._location_handlers:
+                self._location.disconnect(handler)
+            self._location = None
 
     # What apps see (GeoClue through the location portal)
 
@@ -255,8 +258,9 @@ class MapPage(Adw.NavigationPage):
         if self._location is None:
             from phosh_toolkit.location import Location
             self._location = Location(REPORTED_DISTANCE_M)
-            self._location.connect("changed", self._on_reported)
-            self._location.connect("failed", self._on_reported_failed)
+            self._location_handlers = [
+                self._location.connect("changed", self._on_reported),
+                self._location.connect("failed", self._on_reported_failed)]
         self.reported_error = None
         self._location.start(self.window)
 

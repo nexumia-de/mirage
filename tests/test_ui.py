@@ -352,7 +352,8 @@ def test_new_window_shows_the_background_simulation(app, window):
     iterate()
     assert reopened.map_page.start.get_label() == "Stop"
     track = gpx.Track("Drive", [gpx.Point(52.0, 13.0), gpx.Point(52.01, 13.0)])
-    playback = Playback(track, speed=100)
+    playback = Playback(track, speed=100 / 3.6,
+                        loop=not app.settings_store.load().loop)
     app.simulation.play(playback)
     reopened.destroy()
     iterate()
@@ -362,6 +363,12 @@ def test_new_window_shows_the_background_simulation(app, window):
     assert app.simulation.running                 # resume did not stop it
     assert again.map_page.mode == "track"
     assert again.map_page.playback_bar.mine()
+    # The running playback's speed and loop, not the saved choices.
+    from mirage import playback as pb
+    bar = again.map_page.playback_bar
+    index = bar._choices[bar.speed.get_selected()]
+    assert pb.SPEEDS[index][1] == playback.speed
+    assert bar.loop.get_active() == playback.loop
     app.simulation.stop()
     again.destroy()
 
