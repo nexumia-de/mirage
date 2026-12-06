@@ -31,6 +31,9 @@ class Window(Adw.ApplicationWindow):
         from mirage.map_page import MapPage
         self.map_page = MapPage(self)
         self.nav.replace([self.map_page])
+        # The simulation outlives the window (it runs on in the
+        # background); stop updating widgets that are gone.
+        self.connect("destroy", lambda *_: self.map_page.detach())
 
     def menu_model(self):
         menu = Gio.Menu()

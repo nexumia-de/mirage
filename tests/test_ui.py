@@ -318,3 +318,49 @@ def test_setup_exclusive_switch_changes_the_one_line(window):
     assert "[ip]" not in page.line_row.get_title()
     page.exclusive.set_active(True)
     assert "[ip]" in page.line_row.get_title()
+
+
+def _second_window(app):
+    window = new_window(app)
+    window.map_page.watch_reported = lambda: None
+    return window
+
+
+def test_simulation_runs_on_after_the_window_closes(app, window):
+    """Closing the window keeps a running simulation (the app is held)
+    with its notification; Stop releases the app again."""
+    other = _second_window(app)
+    app.simulation.start(50.7, 7.1)
+    iterate()
+    assert app.held
+    other.destroy()
+    iterate()
+    assert app.simulation.running
+    app.activate_action("stop-simulation", None)
+    iterate()
+    assert not app.simulation.running and not app.held
+
+
+def test_new_window_shows_the_background_simulation(app, window):
+    from mirage import gpx
+    from mirage.playback import Playback
+    window.destroy()
+    iterate()
+    app.simulation.start(50.7, 7.1)
+    reopened = _second_window(app)
+    reopened.map_page.resume()
+    iterate()
+    assert reopened.map_page.start.get_label() == "Stop"
+    track = gpx.Track("Drive", [gpx.Point(52.0, 13.0), gpx.Point(52.01, 13.0)])
+    playback = Playback(track, speed=100)
+    app.simulation.play(playback)
+    reopened.destroy()
+    iterate()
+    again = _second_window(app)
+    again.map_page.resume()
+    iterate()
+    assert app.simulation.running                 # resume did not stop it
+    assert again.map_page.mode == "track"
+    assert again.map_page.playback_bar.mine()
+    app.simulation.stop()
+    again.destroy()

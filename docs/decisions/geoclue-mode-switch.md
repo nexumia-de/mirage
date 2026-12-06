@@ -70,7 +70,9 @@ up the sandbox (systemd on the system bus, `flatpak-spawn --host`).
 - While Mirage is open the phone's GPS is off, also when no simulation
   runs; quitting the app brings it back.
 - Opening and quitting Mirage restart GeoClue when the drop-in changes;
-  location apps open at that moment may need to be reopened (to be
-  confirmed on the phone, [GeoClue](../geoclue.md)).
+  location apps open at that moment have to be reopened (confirmed on
+  the phone, [GeoClue](../geoclue.md)). Since #30 a running simulation
+  keeps the app alive when the window is closed, so it quits (and
+  restarts GeoClue) only on Quit or on Stop without a window.
 - Installs from before this change keep the GPS off until the new setup
   file is run once.

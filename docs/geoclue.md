@@ -176,9 +176,12 @@ not simulate.
 
 These need postmarketOS on the phone ([owner checks](owner-checks.md)):
 
-- Open (#28): whether apps that use the location portal get positions
-  again after GeoClue restarts (the mode switch restarts it when
-  Mirage opens and quits), or have to be reopened.
+- Done (#28, phone, 2026-12-06): the mode switch works end to end
+  (Mirage.Devel be67c66: open → `mode` = `mirage`, drop-in written,
+  GeoClue restarted; quit → `gps`, drop-in removed; no failed unit). A
+  client that stays open across the restart (`where-am-i`) gets no
+  positions afterwards, so location apps open while Mirage opens or
+  quits have to be reopened.
 
 1. Done: GeoClue 2.8.2 with the NMEA source; the setup ran with `sudo`.
 2. Done for GeoClue itself (2026-12-04, test feeder from

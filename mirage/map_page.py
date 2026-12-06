@@ -65,7 +65,8 @@ class MapPage(Adw.NavigationPage):
                             settings.zoom)
         else:
             self.map.center(30.0, 10.0, settings.zoom)
-        self.simulation.connect("changed", lambda *_: self.refresh())
+        self._handler = self.simulation.connect(
+            "changed", lambda *_: self.refresh())
         self.check_setup()
         self.refresh()
 
@@ -159,8 +160,8 @@ class MapPage(Adw.NavigationPage):
 
     # Tracks
 
-    def select_track(self, track_id, track):
-        if self.simulation.running:
+    def select_track(self, track_id, track, keep_running=False):
+        if self.simulation.running and not keep_running:
             self.simulation.stop()
         self.mode = "track"
         self.bars.set_visible_child_name("track")
@@ -224,6 +225,26 @@ class MapPage(Adw.NavigationPage):
             self.window.toast(f"“{name}” saved")
             self.select_track(track_id, track)
         route_name_dialog(save).present(self.window)
+
+    def resume(self):
+        """A new window while the simulation runs in the background:
+        show what it plays and watch what apps get again."""
+        playback = self.simulation.playback
+        if playback is not None:
+            self.select_track(None, playback.track, keep_running=True)
+            self.playback_bar.playback = playback
+            self.playback_bar.refresh()
+        elif self.simulation.point is not None:
+            self.map.show_point(*self.simulation.point)
+        self.refresh()
+        self.watch_reported()
+
+    def detach(self):
+        """The window is gone; the simulation may keep running."""
+        self.simulation.disconnect(self._handler)
+        self.playback_bar.detach()
+        if self._location is not None:
+            self._location.stop()
 
     # What apps see (GeoClue through the location portal)
 
