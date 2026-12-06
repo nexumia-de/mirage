@@ -82,6 +82,18 @@ else
   metainfo = files('data' / base_id + '.metainfo.xml')
 endif
 install_data(desktop, install_dir: get_option('datadir') / 'applications')
+# DBusActivatable=true: Phosh starts or reaches the app by its id, e.g.
+# for the Stop button of the notification.
+service = configuration_data()
+service.set('APP_ID', app_id)
+service.set('BINDIR', get_option('prefix') / get_option('bindir'))
+configure_file(
+  input: 'data' / base_id + '.service.in',
+  output: app_id + '.service',
+  configuration: service,
+  install: true,
+  install_dir: get_option('datadir') / 'dbus-1/services',
+)
 install_data(metainfo, install_dir: get_option('datadir') / 'metainfo')
 install_data('data/icons/hicolor/scalable/apps' / base_id + '.svg',
   install_dir: get_option('datadir') / 'icons/hicolor/scalable/apps',

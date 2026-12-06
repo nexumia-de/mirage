@@ -32,8 +32,10 @@ up the sandbox (systemd on the system bus, `flatpak-spawn --host`).
 # Decision
 
 - The app writes the wanted mode into `/var/lib/mirage/mode`, which it
-  can already write (the socket directory): `mirage` when it starts,
-  `gps` when it quits (`mirage/geoclue_mode.py`).
+  can already write (the socket directory): `mirage` when a window opens
+  or a simulation starts, `gps` when it quits (`mirage/geoclue_mode.py`).
+  Not at process start: a D-Bus activation for a notification action
+  must not switch GeoClue (#33).
 - On systemd, the setup installs `mirage-geoclue.path`
   (`PathChanged=/var/lib/mirage/mode`), the template
   `mirage-geoclue@.service` and the helper
@@ -51,7 +53,7 @@ up the sandbox (systemd on the system bus, `flatpak-spawn --host`).
   only a regular file (no symlink, no FIFO) starting with `mirage`;
   anything else means the GPS. It writes only fixed text and lives in a
   root-owned directory.
-- The mode is asked for at app start, not at the first Start: a GeoClue
+- The mode is asked for when the window opens, not at the first Start: a GeoClue
   restart drops the apps that are open, so it happens before the app
   under test is opened, and Stop and Start keep the connections (#26).
 - Without systemd the setup writes the drop-in as before; the one-line
