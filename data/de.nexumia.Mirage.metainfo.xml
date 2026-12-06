@@ -43,5 +43,50 @@
     <control>keyboard</control>
     <control>touch</control>
   </supports>
-  <releases/>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Every location app on the phone sees the chosen position</caption>
+      <image>https://github.com/nexumia-de/mirage/releases/download/v1.0.0/position-phone-light.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Every location app on the phone sees the chosen position</caption>
+      <image>https://github.com/nexumia-de/mirage/releases/download/v1.0.0/position-desktop-light.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>A track played at its own pace for navigation tests</caption>
+      <image>https://github.com/nexumia-de/mirage/releases/download/v1.0.0/track-phone-light.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>A track played at its own pace for navigation tests</caption>
+      <image>https://github.com/nexumia-de/mirage/releases/download/v1.0.0/track-desktop-light.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Tracks imported from GPX files or drawn on the map</caption>
+      <image>https://github.com/nexumia-de/mirage/releases/download/v1.0.0/tracks-phone-light.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Tracks imported from GPX files or drawn on the map</caption>
+      <image>https://github.com/nexumia-de/mirage/releases/download/v1.0.0/tracks-desktop-light.png</image>
+    </screenshot>
+  </screenshots>
+  <releases>
+    <release version="1.0.0" date="2026-12-06">
+      <description>
+        <ul>
+          <li>A running simulation keeps going after you close the window; stop it from its notification.</li>
+          <li>Pick a place on the map or enter coordinates, and every location app on the phone shows it until you press Stop; a notification says while the simulation runs.</li>
+          <li>A setup page shows the one command that lets the phone's location service take the position from Location Simulator, and how to undo it.</li>
+          <li>Save places and go back to them with one tap.</li>
+          <li>Play a GPX track or a route drawn on the map through the location service, in real time or at a set speed, with pause, seek and loop, to test turn-by-turn navigation.</li>
+          <li>Optional position noise and a stretch without signal, like a tunnel, test how apps handle a poor or lost position.</li>
+          <li>Command line options start and stop a simulation for scripted tests, for example mirage --play drive.gpx --speed 50.</li>
+          <li>Ctrl+P and Ctrl+T open the saved places and tracks, and scripts can start a position or a saved track over D-Bus.</li>
+          <li>On systemd the phone's own GPS works again whenever Location Simulator is closed; run the setup file once more to get this.</li>
+          <li>Stop in the notification no longer leaves an error behind, and a window reopened during a simulation shows again what apps get.</li>
+          <li>Stop and Start again now reach location apps that stay open; after Stop the status says that they keep the last position until you close them.</li>
+          <li>mirage --stop no longer opens a window, so the phone gets its GPS back right away, and a reopened window shows the speed and loop of the running track.</li>
+        </ul>
+      </description>
+    </release>
+  </releases>
 </component>
