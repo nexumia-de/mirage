@@ -41,6 +41,12 @@ up the sandbox (systemd on the system bus, `flatpak-spawn --host`).
   for `mirage` and removes it otherwise, and restarts GeoClue only if the
   drop-in changed. `mirage-geoclue@boot.service` resets the mode to the
   GPS at boot, so a crashed app does not keep the GPS off.
+- The units have no ordering against `geoclue.service`, and the helper
+  only queues the restart (`systemctl --no-block try-restart`): with
+  `Before=geoclue.service`, a restart waited for from inside the helper's
+  job would wait for that job itself (review of #29).
+  `TimeoutStartSec=30` ends a helper stuck on a mode file swapped for a
+  FIFO.
 - The helper runs as root and reads a file the user owns: it accepts
   only a regular file (no symlink, no FIFO) starting with `mirage`;
   anything else means the GPS. It writes only fixed text and lives in a

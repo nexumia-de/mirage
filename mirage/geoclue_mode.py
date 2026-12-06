@@ -94,14 +94,18 @@ WantedBy=paths.target
 
 
 def service_unit():
+    """No ordering against geoclue.service: the helper restarts GeoClue,
+    and with `Before=` that restart would wait for the helper to finish
+    while the helper waits for the restart. The timeout covers a mode
+    file swapped for a FIFO between the helper's check and its read."""
     return f"""\
 [Unit]
 Description=Location Simulator: switch GeoClue's position source (%i)
-Before=geoclue.service
 
 [Service]
 Type=oneshot
 ExecStart={HELPER_PATH} %i
+TimeoutStartSec=30
 
 [Install]
 WantedBy=multi-user.target

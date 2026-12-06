@@ -19,6 +19,7 @@ python.install_sources(
   'mirage/coordinates.py',
   'mirage/dialogs.py',
   'mirage/feeder.py',
+  'mirage/geoclue_mode.py',
   'mirage/gpx.py',
   'mirage/host_setup.py',
   'mirage/main.py',

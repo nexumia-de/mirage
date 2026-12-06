@@ -102,8 +102,20 @@ def test_units_watch_the_mode_file_and_run_the_helper():
     service = geoclue_mode.service_unit()
     assert f"ExecStart={geoclue_mode.HELPER_PATH} %i" in service
     assert "Type=oneshot" in service
+    # Before=geoclue.service plus a waiting restart would deadlock.
+    assert "Before=" not in service and "After=" not in service
+    assert "TimeoutStartSec=" in service
+    assert "--no-block try-restart" in host_setup.install_script("u")
     # Root runs the helper: it must not live where the user can write.
     assert not geoclue_mode.HELPER_PATH.startswith(host_setup.SOCKET_DIR)
+
+
+def test_every_module_is_installed():
+    import pathlib
+    root = pathlib.Path(__file__).resolve().parents[1]
+    meson = (root / "meson.build").read_text()
+    for module in sorted((root / "mirage").glob("*.py")):
+        assert f"'mirage/{module.name}'" in meson, module.name
 
 
 def test_setup_installs_the_switch_only_with_systemd(tmp_path):
@@ -127,7 +139,8 @@ def test_setup_writes_the_files_it_installs(tmp_path):
     tmp_path and systemctl stubbed, then compares the written files."""
     script = geoclue_mode.install_lines(
         host_setup.conf(), host_setup.CONF_PATH,
-        geoclue_mode.mode_path(host_setup.SOCKET_DIR), host_setup.RESTART)
+        geoclue_mode.mode_path(host_setup.SOCKET_DIR),
+        host_setup.HELPER_RESTART)
     for path in (os.path.dirname(geoclue_mode.HELPER_PATH),
                  geoclue_mode.UNIT_DIR):
         script = script.replace(path, str(tmp_path) + path)
@@ -143,7 +156,8 @@ def test_setup_writes_the_files_it_installs(tmp_path):
     helper = tmp_path / geoclue_mode.HELPER_PATH.lstrip("/")
     assert helper.read_text() == geoclue_mode.helper_script(
         host_setup.conf(), host_setup.CONF_PATH,
-        geoclue_mode.mode_path(host_setup.SOCKET_DIR), host_setup.RESTART)
+        geoclue_mode.mode_path(host_setup.SOCKET_DIR),
+        host_setup.HELPER_RESTART)
     assert os.access(helper, os.X_OK)
     units = tmp_path / geoclue_mode.UNIT_DIR.lstrip("/")
     assert (units / geoclue_mode.SERVICE).read_text() == \

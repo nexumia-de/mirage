@@ -65,6 +65,10 @@ def state(directory=None):
 # (verified on the FP6 with Nura, 2026-12-04); elsewhere it is D-Bus
 # activated and starts again with the next app that asks.
 RESTART = "systemctl try-restart geoclue 2>/dev/null || pkill -x geoclue || true"
+# The mode helper runs inside a systemd job: it only queues the restart
+# (waiting for it from inside a job can block on job ordering).
+HELPER_RESTART = ("systemctl --no-block try-restart geoclue 2>/dev/null"
+                  " || pkill -x geoclue || true")
 
 # Typing a long line on a phone keyboard is hard: the setup page saves
 # these scripts, and the user types only `sudo sh <file>`.
@@ -82,7 +86,7 @@ def install_script(user=None, exclusive=False):
     user = user or user_name()
     mode_file = geoclue_mode.mode_path(SOCKET_DIR)
     switch = geoclue_mode.install_lines(conf(exclusive), CONF_PATH,
-                                        mode_file, RESTART)
+                                        mode_file, HELPER_RESTART)
     return f"""\
 #!/bin/sh
 # Location Simulator: let GeoClue read the simulated position.
