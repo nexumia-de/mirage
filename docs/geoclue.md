@@ -72,7 +72,13 @@ At GeoClue d76cf14 (2.8.2 plus 6 commits, 2026-11-22):
   app session: Stop only stops sending, closing the app ends them
   ([decision](decisions/geoclue-nmea-socket.md)). An app that stays open
   keeps the last simulated position after Stop until it is closed; the
-  status line says so.
+  status line says so. On the phone (issue #40, 2026-12-07) the retry
+  did not help either: the window switched GeoClue to the socket at
+  00:31:22, the first Start created it at 00:31:56, and GeoClue never
+  connected in the 7 minutes after, with three clients open; a GeoClue
+  restart while the socket existed fixed it. So Mirage creates the
+  socket before it asks for the switch (`Simulation.claim`), and asks
+  for none if the socket cannot be created.
 - **Avahi is independent.** The socket service is added whether or not
   Avahi runs, and survives Avahi going away[^nmea].
 - **Reading.** Lines end at `\r` or `\n`. After each line GeoClue keeps
@@ -196,4 +202,8 @@ These need postmarketOS on the phone ([owner checks](owner-checks.md)):
    Start with the socket kept up reaches the open app (fix of #26, to be
    confirmed on the phone), and Wi-Fi or cell positions after the 30 s
    lock once the apps are closed.
+   Observed 2026-12-07 (issue #40): a GeoClue restart before the socket
+   existed left the apps on GeoIP for good; see Reconnects. Open: that
+   opening Mirage, waiting and then Start reaches `where-am-i` (fix of
+   #40, to be confirmed on the phone).
 4. After the undo command and a restart the GPS works again.

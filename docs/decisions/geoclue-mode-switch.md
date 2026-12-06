@@ -56,6 +56,9 @@ up the sandbox (systemd on the system bus, `flatpak-spawn --host`).
 - The mode is asked for when the window opens, not at the first Start: a GeoClue
   restart drops the apps that are open, so it happens before the app
   under test is opened, and Stop and Start keep the connections (#26).
+  Mirage creates its socket first and asks for nothing if that fails:
+  GeoClue did not connect later to a socket missing at its restart
+  (#40).
 - Without systemd the setup writes the drop-in as before; the one-line
   command also does only that.
 

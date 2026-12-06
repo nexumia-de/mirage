@@ -33,6 +33,9 @@ named in the item.
   point and the status line says, after Stop, that open apps keep the
   last position. Close the app: a newly opened one shows the real
   position again.
+- [ ] #40: open Mirage, wait a minute, open `where-am-i -a 8`, then
+  Start a point: `where-am-i` shows the point within a few seconds,
+  without a GeoClue restart.
 - [ ] #30: Start a point, close the window: the notification stays and
   apps keep the simulated position. Tap Stop in the notification: the
   notification goes, Mirage quits and `/etc/geoclue/conf.d/90-mirage.conf`

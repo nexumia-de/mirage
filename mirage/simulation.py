@@ -4,12 +4,15 @@ it runs (never leave a simulation running unnoticed). Once a window
 opens or a simulation starts, GeoClue is asked to take the socket
 instead of the phone's GPS until the app quits (geoclue_mode). Gio
 only, no GTK."""
+import logging
 import os
 
-from gi.repository import Gio, GObject
+from gi.repository import Gio, GLib, GObject
 
 from mirage import coordinates, geoclue_mode, host_setup, nmea
 from mirage.feeder import Feeder
+
+log = logging.getLogger("mirage.simulation")
 
 NOTIFICATION_ID = "simulation"
 STOP_ACTION = "app.stop-simulation"
@@ -36,13 +39,24 @@ class Simulation(GObject.Object):
         self.feeder.connect("readers-changed", lambda *_: self.emit("changed"))
 
     def claim(self):
-        """Asks the host to give GeoClue the socket instead of the
-        phone's GPS. Called when a window opens, so GeoClue's restart
-        (which drops the apps that are open) happens before the app under
-        test is opened and Stop/Start keep the connections; Start and
-        Play call it too for a start without a window (a no-op once
-        claimed). Not at process start: a D-Bus activation that only
-        delivers a notification action must not switch GeoClue."""
+        """Opens the socket, then asks the host to give GeoClue the
+        socket instead of the phone's GPS. Called when a window opens, so
+        GeoClue's restart (which drops the apps that are open) happens
+        before the app under test is opened and Stop/Start keep the
+        connections; Start and Play call it too for a start without a
+        window (a no-op once claimed). Not at process start: a D-Bus
+        activation that only delivers a notification action must not
+        switch GeoClue.
+
+        The socket must exist before GeoClue restarts: on the phone a
+        failed first connect was never retried (issue #40). If it cannot
+        be created (no host setup yet), GeoClue is left alone and the
+        next Start or Play tries again and reports the error."""
+        try:
+            self.feeder.open()
+        except GLib.Error as error:
+            log.debug("not claiming GeoClue: %s", error.message)
+            return
         self.claimed = True
         geoclue_mode.request(geoclue_mode.MIRAGE,
                              os.path.dirname(self.feeder.path))

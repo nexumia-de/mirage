@@ -1,5 +1,6 @@
 """The simulation shows a notification with Stop while it runs and
 withdraws it on stop; no GTK."""
+import os
 import socket
 
 import gi
@@ -156,6 +157,48 @@ def test_geoclue_is_claimed_on_start_not_at_construction(simulation, tmp_path):
     assert mode.read_text() == "mirage\n"
     simulation.close()
     assert mode.read_text() == "gps\n"
+
+
+def test_claim_opens_the_socket_before_geoclue_is_switched(tmp_path,
+                                                            monkeypatch):
+    """Issue #40: GeoClue restarts with the NMEA source when the mode
+    file says `mirage`; the socket must already exist then."""
+    from mirage import geoclue_mode
+    simulation = Simulation(FakeApp(), path=str(tmp_path / "nmea.sock"))
+    seen = []
+    request = geoclue_mode.request
+
+    def spy(mode, socket_dir):
+        seen.append((mode, simulation.feeder.serving,
+                     os.path.exists(simulation.feeder.path)))
+        return request(mode, socket_dir)
+    monkeypatch.setattr(geoclue_mode, "request", spy)
+    simulation.claim()
+    assert seen == [("mirage", True, True)]
+    assert not simulation.running
+    client = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    client.connect(simulation.feeder.path)
+    spin(lambda: simulation.readers == 1)
+    simulation.start(52.5, 13.4)
+    assert simulation.readers == 1 and simulation.feeder.fed_readers == 1
+    client.close()
+    simulation.close()
+
+
+def test_claim_without_a_socket_leaves_geoclue_alone(tmp_path):
+    """The socket cannot be created (here a directory is in its place):
+    the window opens, GeoClue keeps the GPS, and Start reports the
+    error."""
+    path = tmp_path / "nmea.sock"
+    path.mkdir()
+    simulation = Simulation(FakeApp(), path=str(path))
+    simulation.claim()
+    assert not simulation.claimed and not simulation.feeder.serving
+    assert not (tmp_path / "mode").exists()
+    with pytest.raises(GLib.Error):
+        simulation.start(52.5, 13.4)
+    assert not simulation.claimed
+    simulation.close()
 
 
 def test_close_without_claim_leaves_the_mode_alone(tmp_path):
