@@ -1,5 +1,8 @@
 # Directory Update Log
 
+## 2026-12-06
+* **Update**: the reusable workflows and the pre-commit hooks of phosh-toolkit are pinned to v0.10.0 (`3cf8d3f`, before v0.9.1). Its Flatpak workflow takes each screenshot once (phone, light) on a pull request instead of at every size and colour scheme, and a newer push cancels the builds of the older one; release pull requests, pushes to the default branch and tags are unchanged. The `phosh-toolkit` module in the manifest stays at its tag.
+
 ## 2026-12-01
 * **Update**: Labels, milestones M0–M3 and issues #1–#22 created on GitHub from the [feature inventory](features.md); the [roadmap](roadmap.md) links the milestones.
 * **Update**: App scaffolded from the toolkit skeleton: package `mirage` (window with a start page in one navigation view, preferences with the style choice, About dialog with "Support Development", "Report a Problem…"), meson build with the nightly profile, desktop file and CC0 metainfo (no release yet), own full-colour and symbolic icon, Flatpak manifest `de.nexumia.Mirage.yml` (no network, phosh-toolkit v0.9.1), workflows (Flatpak with release and nightly to phosh-apps, release, tests, update check), Dependabot, ruleset, `release.toml`, pre-commit hooks. New: [GeoClue](geoclue.md) with the options checked in GeoClue's `geoclue.conf.in`, [roadmap](roadmap.md), [features](features.md), [visual design](design.md) (accent `#a94f0b`), [decisions](decisions/index.md) on name, language and licence.
