@@ -109,8 +109,14 @@ At GeoClue d76cf14 (2.8.2 plus 6 commits, 2026-11-22):
   `[modem-gps] enable=false`.
 - On devices whose GPS comes through `gnss-share` on GeoClue's
   `nmea-socket`, Mirage's drop-in replaces that path (only one socket
-  per config). Either way, while the setup is in place the phone's own
-  GPS is not used; the setup page says so and shows the undo command.
+  per config). Either way, while the drop-in is in place the phone's own
+  GPS is not used.
+- With systemd the drop-in is in place only while Mirage is open: the
+  app writes `mirage` or `gps` into `/var/lib/mirage/mode`, and a path
+  unit from the setup runs a root helper that writes or removes the
+  drop-in and restarts GeoClue
+  ([decision](decisions/geoclue-mode-switch.md)). Without systemd the
+  drop-in stays until the undo command.
 - After Mirage stops, Wi-Fi and cell locations (not priority sources)
   are accepted again once the lock is 30 s old.
 
@@ -169,6 +175,10 @@ not simulate.
 # Still to confirm on the phone
 
 These need postmarketOS on the phone ([owner checks](owner-checks.md)):
+
+- Open (#28): whether apps that use the location portal get positions
+  again after GeoClue restarts (the mode switch restarts it when
+  Mirage opens and quits), or have to be reopened.
 
 1. Done: GeoClue 2.8.2 with the NMEA source; the setup ran with `sudo`.
 2. Done for GeoClue itself (2026-12-04, test feeder from

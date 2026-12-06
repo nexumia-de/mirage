@@ -1,10 +1,13 @@
 """The running simulation: the feeder with the chosen point or a track
 being played, and the notification that says so and offers Stop while
-it runs (never leave a simulation running unnoticed). Gio only, no
-GTK."""
+it runs (never leave a simulation running unnoticed). While it exists
+GeoClue is asked to take the socket instead of the phone's GPS
+(geoclue_mode). Gio only, no GTK."""
+import os
+
 from gi.repository import Gio, GObject
 
-from mirage import coordinates, host_setup, nmea
+from mirage import coordinates, geoclue_mode, host_setup, nmea
 from mirage.feeder import Feeder
 
 NOTIFICATION_ID = "simulation"
@@ -18,7 +21,7 @@ class Simulation(GObject.Object):
     __gsignals__ = {"changed": (GObject.SignalFlags.RUN_FIRST, None, ()),
                     "tick": (GObject.SignalFlags.RUN_FIRST, None, ())}
 
-    def __init__(self, app, path=host_setup.SOCKET_PATH,
+    def __init__(self, app, path=None,
                  accuracy=nmea.DEFAULT_ACCURACY):
         super().__init__()
         self.app = app
@@ -26,7 +29,12 @@ class Simulation(GObject.Object):
         self.point = None           # (latitude, longitude)
         self.playback = None        # playback.Playback while a track plays
         self.last_fix = None
+        path = path or host_setup.SOCKET_PATH
         self.feeder = Feeder(path)
+        # Asked for at app start, not at the first Start: GeoClue's
+        # restart drops the apps that are open, so it happens before the
+        # app under test is opened, and Stop/Start keep the connections.
+        geoclue_mode.request(geoclue_mode.MIRAGE, os.path.dirname(path))
         self.feeder.connect("readers-changed", lambda *_: self.emit("changed"))
 
     @property
@@ -97,9 +105,12 @@ class Simulation(GObject.Object):
 
     def close(self):
         """Stops and closes the socket; on quit only. After `stop()` it
-        stays open so apps that stayed open see the next start."""
+        stays open so apps that stayed open see the next start. Gives
+        GeoClue the phone's GPS back."""
         self.stop()
         self.feeder.close()
+        geoclue_mode.request(geoclue_mode.GPS,
+                             os.path.dirname(self.feeder.path))
 
     def _fix(self):
         # Standing still: speed 0, heading unknown.

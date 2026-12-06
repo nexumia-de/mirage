@@ -13,7 +13,8 @@ sources:
 # Status
 
 Accepted (2026-12-04), from the source[^geoclue]; confirmed on the phone
-(issue #2), amended 2026-12-05 for reconnects (issue #26).
+(issue #2), amended 2026-12-05 for reconnects (issue #26) and 2026-12-06 for
+the mode switch (issue #28).
 
 # Context
 
@@ -65,8 +66,10 @@ host helper started with `flatpak-spawn --host`.
 - The socket exists while Mirage is open, not only while it simulates.
   Mirage sends nothing then; closing the app removes it.
 
-- While the setup is in place the phone's own GPS is unused, also when
-  Mirage is not running. The undo command and a restart bring it back.
+- While the drop-in is in place the phone's own GPS is unused. Amended
+  2026-12-06: with systemd the drop-in is there only while Mirage is
+  open ([mode switch](geoclue-mode-switch.md)); without systemd it stays
+  until the undo command.
 - Mirage must be restarted after the setup (Flatpak exports only paths
   that exist at start). GeoClue reads the drop-in at its start; the
   setup restarts it.

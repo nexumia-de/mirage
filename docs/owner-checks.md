@@ -33,6 +33,11 @@ named in the item.
   point and the status line says, after Stop, that open apps keep the
   last position. Close the app: a newly opened one shows the real
   position again.
+- [ ] #28: run the new setup file once (`sudo sh ~/mirage-setup.sh`).
+  With Mirage closed, `cat /etc/geoclue/conf.d/90-mirage.conf` fails
+  (GPS in use); open Mirage: the file exists; quit: gone again. Keep a
+  location app open across opening Mirage and note whether it still
+  gets positions (result into [GeoClue](geoclue.md), Still to confirm).
 
 # Other repositories
 
