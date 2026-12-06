@@ -1,8 +1,9 @@
 """The running simulation: the feeder with the chosen point or a track
 being played, and the notification that says so and offers Stop while
-it runs (never leave a simulation running unnoticed). While it exists
-a window has opened GeoClue is asked to take the socket instead of the
-phone's GPS (geoclue_mode). Gio only, no GTK."""
+it runs (never leave a simulation running unnoticed). Once a window
+opens or a simulation starts, GeoClue is asked to take the socket
+instead of the phone's GPS until the app quits (geoclue_mode). Gio
+only, no GTK."""
 import os
 
 from gi.repository import Gio, GObject
@@ -30,16 +31,19 @@ class Simulation(GObject.Object):
         self.playback = None        # playback.Playback while a track plays
         self.last_fix = None
         path = path or host_setup.SOCKET_PATH
+        self.claimed = False
         self.feeder = Feeder(path)
         self.feeder.connect("readers-changed", lambda *_: self.emit("changed"))
 
     def claim(self):
         """Asks the host to give GeoClue the socket instead of the
-        phone's GPS. Called when a window opens, not at the first Start:
-        GeoClue's restart drops the apps that are open, so it happens
-        before the app under test is opened, and Stop/Start keep the
-        connections. Not at startup either: a D-Bus activation for a
-        notification action must not switch GeoClue."""
+        phone's GPS. Called when a window opens, so GeoClue's restart
+        (which drops the apps that are open) happens before the app under
+        test is opened and Stop/Start keep the connections; Start and
+        Play call it too for a start without a window (a no-op once
+        claimed). Not at process start: a D-Bus activation that only
+        delivers a notification action must not switch GeoClue."""
+        self.claimed = True
         geoclue_mode.request(geoclue_mode.MIRAGE,
                              os.path.dirname(self.feeder.path))
 
@@ -114,11 +118,12 @@ class Simulation(GObject.Object):
     def close(self):
         """Stops and closes the socket; on quit only. After `stop()` it
         stays open so apps that stayed open see the next start. Gives
-        GeoClue the phone's GPS back."""
+        GeoClue the phone's GPS back if this process claimed it."""
         self.stop()
         self.feeder.close()
-        geoclue_mode.request(geoclue_mode.GPS,
-                             os.path.dirname(self.feeder.path))
+        if self.claimed:
+            geoclue_mode.request(geoclue_mode.GPS,
+                                 os.path.dirname(self.feeder.path))
 
     def _fix(self):
         # Standing still: speed 0, heading unknown.

@@ -76,6 +76,26 @@ class PlaybackBar(Gtk.Box):
             self.simulation.connect(name, lambda *_: self.refresh())
             for name in ("tick", "changed")]
 
+    def adopt(self, playback):
+        """Shows a playback that already runs (a window reopened during
+        a background simulation) with its own speed and loop, not the
+        saved choices."""
+        self.playback = playback
+        self._updating = True
+        for position, index in enumerate(self._choices):
+            _, speed, multiplier = pb.SPEEDS[index]
+            same = (speed is None and playback.speed is None) or (
+                speed is not None and playback.speed is not None
+                and abs(speed - playback.speed) < 1e-6)
+            if same and multiplier == playback.multiplier:
+                self.speed.set_selected(position)
+                break
+        self._updating = False
+        self.loop.handler_block_by_func(self._on_loop)
+        self.loop.set_active(playback.loop)
+        self.loop.handler_unblock_by_func(self._on_loop)
+        self.refresh()
+
     def detach(self):
         for handler in self._handlers:
             self.simulation.disconnect(handler)

@@ -82,6 +82,11 @@ class Application(Adw.Application):
         except cli.CliError as error:
             command_line.printerr_literal(f"mirage: {error}\n")
             return 2
+        if command.stop:
+            # No window: with none open the app quits after Stop, which
+            # gives GeoClue the phone's GPS back.
+            self.simulation.stop()
+            return 0
         self.activate()
         if command.empty:
             return 0
@@ -98,11 +103,11 @@ class Application(Adw.Application):
         """Raises ValueError, OSError or GLib.Error with a message."""
         from mirage import gpx
         from mirage import playback as pb
-        window = self._window()
-        page = window.map_page
         if command.stop:
             self.simulation.stop()
             return
+        window = self._window()
+        page = window.map_page
         if command.position:
             page.set_point(*command.position, center=True)
             self.simulation.start(*command.position)
