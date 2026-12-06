@@ -1,8 +1,8 @@
 """The running simulation: the feeder with the chosen point or a track
 being played, and the notification that says so and offers Stop while
 it runs (never leave a simulation running unnoticed). While it exists
-GeoClue is asked to take the socket instead of the phone's GPS
-(geoclue_mode). Gio only, no GTK."""
+a window has opened GeoClue is asked to take the socket instead of the
+phone's GPS (geoclue_mode). Gio only, no GTK."""
 import os
 
 from gi.repository import Gio, GObject
@@ -31,11 +31,17 @@ class Simulation(GObject.Object):
         self.last_fix = None
         path = path or host_setup.SOCKET_PATH
         self.feeder = Feeder(path)
-        # Asked for at app start, not at the first Start: GeoClue's
-        # restart drops the apps that are open, so it happens before the
-        # app under test is opened, and Stop/Start keep the connections.
-        geoclue_mode.request(geoclue_mode.MIRAGE, os.path.dirname(path))
         self.feeder.connect("readers-changed", lambda *_: self.emit("changed"))
+
+    def claim(self):
+        """Asks the host to give GeoClue the socket instead of the
+        phone's GPS. Called when a window opens, not at the first Start:
+        GeoClue's restart drops the apps that are open, so it happens
+        before the app under test is opened, and Stop/Start keep the
+        connections. Not at startup either: a D-Bus activation for a
+        notification action must not switch GeoClue."""
+        geoclue_mode.request(geoclue_mode.MIRAGE,
+                             os.path.dirname(self.feeder.path))
 
     @property
     def running(self):
@@ -56,6 +62,7 @@ class Simulation(GObject.Object):
         self.point = (latitude, longitude)
         self.playback = None
         self.feeder.source = None
+        self.claim()
         self.feeder.start(self._fix())
         self._notify()
         self.emit("changed")
@@ -67,6 +74,7 @@ class Simulation(GObject.Object):
         playback.accuracy = self.accuracy
         self.last_fix = playback.fix()
         self.feeder.source = self._next
+        self.claim()
         self.feeder.start(self.last_fix)
         self._notify()
         self.emit("changed")

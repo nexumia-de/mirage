@@ -145,3 +145,14 @@ def test_reader_that_connects_after_stop_keeps_no_position(simulation):
     # GeoClue connected for an app opened after Stop: it got nothing.
     assert simulation.idle_readers == 0
     client.close()
+
+
+def test_geoclue_is_claimed_on_start_not_at_construction(simulation, tmp_path):
+    """A D-Bus activation for a notification action builds the app but
+    must not switch GeoClue; Start (or a window, see main.py) does."""
+    mode = tmp_path / "mode"
+    assert not mode.exists()
+    simulation.start(52.0, 13.0)
+    assert mode.read_text() == "mirage\n"
+    simulation.close()
+    assert mode.read_text() == "gps\n"

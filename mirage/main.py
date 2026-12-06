@@ -66,8 +66,13 @@ class Application(Adw.Application):
             window = Window(self, self.settings_store)
             if NIGHTLY:
                 window.add_css_class("devel")
+            self.simulation.claim()
+            window.present()
+            # After present(): the location portal needs the window's
+            # exported handle, which exists only once it is realized.
             if self.simulation.running:
                 window.map_page.resume()
+            return
         window.present()
 
     def do_command_line(self, command_line):
