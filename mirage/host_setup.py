@@ -8,6 +8,8 @@ import os
 import shlex
 from enum import Enum
 
+from mirage import geoclue_mode
+
 # Outside /home (GeoClue's systemd unit has ProtectHome=true) and not
 # reserved by Flatpak; persistent, so no boot-time setup is needed.
 SOCKET_DIR = "/var/lib/mirage"
@@ -63,6 +65,10 @@ def state(directory=None):
 # (verified on the FP6 with Nura, 2026-12-04); elsewhere it is D-Bus
 # activated and starts again with the next app that asks.
 RESTART = "systemctl try-restart geoclue 2>/dev/null || pkill -x geoclue || true"
+# The mode helper runs inside a systemd job: it only queues the restart
+# (waiting for it from inside a job can block on job ordering).
+HELPER_RESTART = ("systemctl --no-block try-restart geoclue 2>/dev/null"
+                  " || pkill -x geoclue || true")
 
 # Typing a long line on a phone keyboard is hard: the setup page saves
 # these scripts, and the user types only `sudo sh <file>`.
@@ -75,17 +81,25 @@ def user_name():
 
 
 def install_script(user=None, exclusive=False):
+    """With systemd, GeoClue takes the simulated position only while the
+    app is open (geoclue_mode); without, the drop-in stays until undone."""
     user = user or user_name()
+    mode_file = geoclue_mode.mode_path(SOCKET_DIR)
+    switch = geoclue_mode.install_lines(conf(exclusive), CONF_PATH,
+                                        mode_file, HELPER_RESTART)
     return f"""\
 #!/bin/sh
 # Location Simulator: let GeoClue read the simulated position.
 # Run once as root: sudo sh {INSTALL_FILE}
 set -e
 install -d -m 0755 -o {shlex.quote(user)} {SOCKET_DIR}
+if [ -d /run/systemd/system ]; then
+{switch}else
 mkdir -p {os.path.dirname(CONF_PATH)}
 cat > {CONF_PATH} <<'EOF'
 {conf(exclusive)}EOF
 {RESTART}
+fi
 echo "Done. Restart Location Simulator."
 """
 
@@ -95,7 +109,9 @@ def remove_script():
 #!/bin/sh
 # Location Simulator: give GeoClue the phone's own GPS back.
 # Run as root: sudo sh {REMOVE_FILE}
-rm -f {CONF_PATH} {SOCKET_PATH}
+if [ -d /run/systemd/system ]; then
+{geoclue_mode.remove_lines()}fi
+rm -f {CONF_PATH} {SOCKET_PATH} {geoclue_mode.mode_path(SOCKET_DIR)}
 rmdir {SOCKET_DIR} 2>/dev/null || true
 {RESTART}
 echo "Done."
@@ -111,7 +127,9 @@ def explain(error):
 
 
 def install_command(exclusive=False):
-    """The same as one shell line, for a terminal with a clipboard."""
+    """A shorter setup as one shell line, for a terminal with a
+    clipboard: the drop-in only, so the phone's GPS stays off until
+    undone (no switching back while the app is closed)."""
     text = conf(exclusive).replace("\n", "\\n")
     return (f'sudo sh -c "install -d -m 0755 -o $USER {SOCKET_DIR}'
             f' && mkdir -p {os.path.dirname(CONF_PATH)}'
@@ -121,4 +139,5 @@ def install_command(exclusive=False):
 
 def remove_command():
     return (f'sudo sh -c "rm -f {CONF_PATH} {SOCKET_PATH}'
+            f' {geoclue_mode.mode_path(SOCKET_DIR)}'
             f' && rmdir {SOCKET_DIR}; {RESTART}"')

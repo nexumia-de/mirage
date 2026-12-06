@@ -17,14 +17,19 @@ from mirage import NAME, REPO, SUPPORT_URL  # noqa: E402
 
 
 @pytest.fixture(scope="module")
-def app():
+def app(tmp_path_factory):
     """One application for all tests: a second one with the same id can't
-    register on the session bus."""
+    register on the session bus. Its socket directory is private, so a
+    developer's real host setup is not asked to switch GeoClue."""
+    from mirage import host_setup
     from mirage.main import Application
+    saved = host_setup.SOCKET_PATH
+    host_setup.SOCKET_PATH = str(tmp_path_factory.mktemp("sock") / "nmea.sock")
     application = Application()
     application.register(None)
     Adw.init()
     yield application
+    host_setup.SOCKET_PATH = saved
 
 
 def iterate(times=20):

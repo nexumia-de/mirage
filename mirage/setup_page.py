@@ -23,8 +23,11 @@ class SetupPage(Adw.NavigationPage):
         intro = Adw.PreferencesGroup(
             description="Apps get their position from GeoClue. To take it "
                         "from Location Simulator, GeoClue needs a setting "
-                        "only an administrator can change. While it is set "
-                        "up, the phone's own GPS is not used.")
+                        "only an administrator can change. With systemd, "
+                        "GeoClue then takes the simulated position while "
+                        "Location Simulator is open and the phone's own GPS "
+                        "again when you quit it; elsewhere the phone's GPS "
+                        "stays off until you undo the setup.")
         page.add(intro)
 
         steps = Adw.PreferencesGroup(
@@ -32,7 +35,8 @@ class SetupPage(Adw.NavigationPage):
             description="Save the setup file in your home folder, run it in "
                         "a terminal with the command below, then restart "
                         "Location Simulator. Use doas instead of sudo if "
-                        "there is no sudo.")
+                        "there is no sudo. Set up with an older version? "
+                        "Run the new file once.")
         self.exclusive = Adw.SwitchRow(
             title="Only the Simulated Position",
             subtitle="Also turn off IP, Wi-Fi and cell positions, which can "
@@ -44,8 +48,10 @@ class SetupPage(Adw.NavigationPage):
             lambda: host_setup.install_script(
                 exclusive=self.exclusive.get_active())))
         steps.add(self._command_row(f"sudo sh ~/{host_setup.INSTALL_FILE}"))
-        line = Adw.ExpanderRow(title="As One Line",
-                               subtitle="For a terminal you can paste into")
+        line = Adw.ExpanderRow(
+            title="As One Line",
+            subtitle="For a terminal you can paste into. Shorter: the "
+                     "phone's GPS stays off until you undo it")
         self.line_row = self._command_row(
             lambda: host_setup.install_command(self.exclusive.get_active()))
         line.add_row(self.line_row)
@@ -65,8 +71,8 @@ class SetupPage(Adw.NavigationPage):
 
         undo = Adw.PreferencesGroup(
             title="Undo",
-            description="To use the phone's GPS again, remove the setting "
-                        "the same way.")
+            description="To remove the setup and its helper, run the undo "
+                        "file the same way.")
         undo.add(self._save_row(
             "Save Undo File…", host_setup.REMOVE_FILE,
             host_setup.remove_script))
