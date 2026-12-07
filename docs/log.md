@@ -26,4 +26,4 @@
 
 ## 2026-12-07
 * **Update**: #40: the socket opens when Mirage claims GeoClue (window open or Start), before the mode file asks for the switch (`Feeder.open`, `Simulation.claim`); if it cannot be created GeoClue is not switched and Start reports the error. On the phone GeoClue never connected to a socket that was missing at its restart. [GeoClue](geoclue.md) (Reconnects, Still to confirm), both decisions, [owner checks](owner-checks.md).
-* **Update**: Review of #41: `Simulation.claim` also catches `OSError` from `Feeder.open` (a stale socket it cannot remove); it runs before the window is shown, so the window opens and Start reports the error.
+* **Update**: Review of #41: `Simulation.claim` also catches `OSError` from `Feeder.open` (a stale socket it cannot remove); it runs before the window is shown, so the window still opens (Start then fails as before: issue #42).
