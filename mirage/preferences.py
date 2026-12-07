@@ -1,9 +1,10 @@
-"""Preferences: the accuracy apps are told, noise and signal loss for
-tracks, and the style (Follow System, Light, Dark)."""
+"""Preferences: the accuracy apps are told, the gpsd port for apps
+that read gpsd, noise and signal loss for tracks, and the style
+(Follow System, Light, Dark)."""
 from gi.repository import Adw, Gtk
 from phosh_toolkit.style import style_row
 
-from mirage import nmea
+from mirage import gpsd, nmea
 from mirage import playback as pb
 
 
@@ -26,6 +27,11 @@ class PreferencesDialog(Adw.PreferencesDialog):
             self.accuracy_row.set_selected(nmea.ACCURACIES.index(accuracy))
         self.accuracy_row.connect("notify::selected", self._on_accuracy)
         simulation.add(self.accuracy_row)
+        self.gpsd_row = Adw.SwitchRow(title="Serve gpsd Clients",
+                                      active=window.settings.gpsd)
+        self._gpsd_subtitle()
+        self.gpsd_row.connect("notify::active", self._on_gpsd)
+        simulation.add(self.gpsd_row)
         page.add(simulation)
 
         tracks = Adw.PreferencesGroup(
@@ -61,6 +67,21 @@ class PreferencesDialog(Adw.PreferencesDialog):
         self.window.settings.accuracy = accuracy
         self.window.save_settings()
         self.window.simulation.set_accuracy(accuracy)
+
+    def _on_gpsd(self, row, _pspec):
+        self.window.settings.gpsd = row.get_active()
+        self.window.save_settings()
+        self.window.simulation.set_gpsd(row.get_active())
+        self._gpsd_subtitle()
+
+    def _gpsd_subtitle(self):
+        simulation = self.window.simulation
+        if simulation.gpsd_error and simulation.gpsd_enabled:
+            text = f"Port {gpsd.PORT} is in use, probably by gpsd"
+        else:
+            text = (f"For apps that read gpsd instead of the location "
+                    f"service, on localhost port {gpsd.PORT}")
+        self.gpsd_row.set_subtitle(text)
 
     def _on_noise(self, row, _pspec):
         self.window.settings.noise = pb.NOISE_CHOICES[row.get_selected()]

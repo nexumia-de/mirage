@@ -27,10 +27,13 @@ class Feeder(GObject.Object):
     `start()` reaches apps that stayed open. `close()` ends everything.
     `readers-changed(n)` when GeoClue connects or disconnects: GeoClue
     connects only while an app asks it for the location, retries every
-    5 s while connecting fails and never after a closed connection."""
+    5 s while connecting fails and never after a closed connection.
+    `position(fix)` with each second's fix as it goes out, None for a
+    second without one and once on stop (the gpsd server follows it)."""
 
     __gsignals__ = {
         "readers-changed": (GObject.SignalFlags.RUN_FIRST, None, (int,)),
+        "position": (GObject.SignalFlags.RUN_FIRST, None, (object,)),
     }
 
     def __init__(self, path, interval_ms=INTERVAL_MS):
@@ -83,6 +86,7 @@ class Feeder(GObject.Object):
         GLib.source_remove(self._timer)
         self._timer = 0
         self._last = None
+        self.emit("position", None)
         log.debug("stopped sending")
 
     def open(self):
@@ -171,6 +175,7 @@ class Feeder(GObject.Object):
 
     def _broadcast(self, fix):
         data = self._last = self._encode(fix)
+        self.emit("position", fix)
         if data is not None:
             for connection in list(self._readers):
                 self._send(connection, data)

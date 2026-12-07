@@ -37,7 +37,9 @@ undoes it. Why it works this way: [docs/geoclue.md](docs/geoclue.md).
 
 Positions and saved places stay on the device. The map loads tiles
 from OpenStreetMap, which sees the area you look at; nothing else is
-sent anywhere.
+sent anywhere. For apps that read gpsd, the simulated position is
+served on this device only (localhost port 2947), which Preferences
+can turn off.
 
 ## Support
 

@@ -17,6 +17,7 @@ Change history is in [log.md](log.md).
 # Design
 
 * [GeoClue as the way in](geoclue.md) - How a simulated position reaches apps, verified in GeoClue's source: the NMEA socket, the sentences and fields read, accuracy from HDOP, source priority, where the socket lives, what the phone must confirm.
+* [gpsd emulation](gpsd.md) - A gpsd stand-in on localhost port 2947 for apps that read gpsd: the requests and reports checked in gpsd's source, stop and signal loss, a taken port, tests with gpsd's own clients.
 * [Visual design](design.md) - Stock libadwaita with the desert-amber accent, the screens and thumb reach.
 
 # Development
@@ -27,4 +28,4 @@ Change history is in [log.md](log.md).
 
 # Decision records
 
-* [Decisions](decisions/index.md) - Name, language, licence, the way into GeoClue.
+* [Decisions](decisions/index.md) - Name, language, licence, the way into GeoClue, gpsd clients.

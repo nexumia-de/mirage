@@ -66,7 +66,8 @@ class Application(Adw.Application):
         self.settings_store = settings.Store()
         saved = self.settings_store.load()
         style.apply(saved.style)
-        self.simulation = Simulation(self, accuracy=saved.accuracy)
+        self.simulation = Simulation(self, accuracy=saved.accuracy,
+                                     gpsd=saved.gpsd)
         self.simulation.connect("changed", self._on_simulation_changed)
         from mirage import demo
         self.demo_reader = demo.start_reader()

@@ -34,7 +34,8 @@ class FakeApp:
 
 @pytest.fixture
 def simulation(tmp_path):
-    simulation = Simulation(FakeApp(), path=str(tmp_path / "nmea.sock"))
+    simulation = Simulation(FakeApp(), path=str(tmp_path / "nmea.sock"),
+                            gpsd_port=0)
     yield simulation
     simulation.close()
 
@@ -164,7 +165,8 @@ def test_claim_opens_the_socket_before_geoclue_is_switched(tmp_path,
     """Issue #40: GeoClue restarts with the NMEA source when the mode
     file says `mirage`; the socket must already exist then."""
     from mirage import geoclue_mode
-    simulation = Simulation(FakeApp(), path=str(tmp_path / "nmea.sock"))
+    simulation = Simulation(FakeApp(), path=str(tmp_path / "nmea.sock"),
+                            gpsd_port=0)
     seen = []
     request = geoclue_mode.request
 
@@ -191,7 +193,7 @@ def test_claim_without_a_socket_leaves_geoclue_alone(tmp_path):
     error."""
     path = tmp_path / "nmea.sock"
     path.mkdir()
-    simulation = Simulation(FakeApp(), path=str(path))
+    simulation = Simulation(FakeApp(), path=str(path), gpsd_port=0)
     simulation.claim()
     assert not simulation.claimed and not simulation.feeder.serving
     assert not (tmp_path / "mode").exists()
@@ -205,7 +207,8 @@ def test_claim_survives_an_os_error_from_the_socket(tmp_path, monkeypatch):
     """A stale socket that cannot be removed (another user's, in a
     directory this user cannot write) raises OSError, not GLib.Error:
     claim() runs before the window is shown, so it must not raise."""
-    simulation = Simulation(FakeApp(), path=str(tmp_path / "nmea.sock"))
+    simulation = Simulation(FakeApp(), path=str(tmp_path / "nmea.sock"),
+                            gpsd_port=0)
 
     def refuse():
         raise PermissionError(13, "Permission denied")
@@ -219,6 +222,45 @@ def test_claim_survives_an_os_error_from_the_socket(tmp_path, monkeypatch):
 def test_close_without_claim_leaves_the_mode_alone(tmp_path):
     """An activation that only delivered a notification action never
     claimed GeoClue, so quitting does not wake the host helper."""
-    simulation = Simulation(FakeApp(), path=str(tmp_path / "nmea.sock"))
+    simulation = Simulation(FakeApp(), path=str(tmp_path / "nmea.sock"),
+                            gpsd_port=0)
     simulation.close()
     assert not (tmp_path / "mode").exists()
+
+
+def test_gpsd_clients_get_the_simulated_position(simulation):
+    """Issue #22: the gpsd port opens with the claim and serves the
+    position Start sends GeoClue."""
+    simulation.claim()
+    assert simulation.gpsd.serving and simulation.gpsd_error is None
+    client = socket.create_connection(("127.0.0.1", simulation.gpsd.port))
+    client.setblocking(False)
+    client.send(b'?WATCH={"enable":true,"json":true};')
+    simulation.start(52.5, 13.4)
+    data = bytearray()
+
+    def got_fix():
+        try:
+            data.extend(client.recv(65536))
+        except BlockingIOError:
+            pass
+        return b'"lat":52.5,"lon":13.4' in data
+    spin(got_fix)
+    client.close()
+
+
+def test_gpsd_switch_and_a_taken_port(tmp_path, simulation):
+    simulation.set_gpsd(False)
+    simulation.claim()
+    assert not simulation.gpsd.serving
+    simulation.set_gpsd(True)
+    assert simulation.gpsd.serving
+    # A second app (or a real gpsd) on the same port: no gpsd, no crash.
+    other = Simulation(FakeApp(), path=str(tmp_path / "other.sock"),
+                       gpsd_port=simulation.gpsd.port)
+    other.claim()
+    assert other.gpsd_error and not other.gpsd.serving
+    assert other.feeder.serving
+    other.set_gpsd(False)
+    assert other.gpsd_error is None
+    other.close()

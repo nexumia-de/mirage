@@ -11,10 +11,12 @@ test maps and navigation apps.
   ([decision](docs/decisions/app-name.md)); the code name Mirage stays
   for the repository, app id, package and docs.
 - Plan: [milestones](https://github.com/nexumia-de/mirage/milestones); goals in [docs/roadmap.md](docs/roadmap.md).
-- The position reaches apps only through GeoClue
-  ([docs/geoclue.md](docs/geoclue.md)). Do not build on an unverified
-  fact there; verify it (GeoClue source at a recorded version, or the
-  phone) and record the result in that file.
+- The position reaches apps through GeoClue
+  ([docs/geoclue.md](docs/geoclue.md)) and, for apps that read gpsd,
+  Mirage's own gpsd stand-in ([docs/gpsd.md](docs/gpsd.md)). Do not
+  build on an unverified fact there; verify it (GeoClue or gpsd source
+  at a recorded version, or the phone) and record the result in that
+  file.
 - Core logic (NMEA sentences, GPX reading, playback timing) is GTK-free
   and tested without a display.
 - Never leave a simulation running unnoticed: while Mirage feeds a
