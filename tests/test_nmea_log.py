@@ -104,3 +104,51 @@ def test_track_files_tell_gpx_and_nmea_apart():
     assert len(track_files.parse(gpx).tracks[0].points) == 2
     with pytest.raises(track_files.ERRORS):
         track_files.parse(b"PK\x03\x04 not a track")
+
+
+def _gga(time, minutes="0000", latitude="5230.0000"):
+    return sentence(f"GPGGA,{time},{latitude},N,01324.{minutes},E,1,08,1.0,"
+                    "10.0,M,,M,,")
+
+
+def test_one_wrong_time_drops_only_that_fix():
+    log = (_gga("100000") + _gga("100001") + _gga("110000")
+           + "".join(_gga(f"1000{s:02}") for s in range(2, 30)))
+    points = nmea_log.parse(log).tracks[0].points
+    assert len(points) == 30
+    assert points[-1].time - points[0].time == 29
+
+
+def test_a_wrong_date_does_not_hang_or_stretch_the_drive():
+    rmc = "GPRMC,{},A,5230.0000,N,01324.0000,E,,,{},,,A"
+    log = "".join(sentence(rmc.format(f"10{m:02}00", "010167" if m == 1
+                                      else "041226")) for m in range(3000 // 60))
+    log += "".join(sentence(rmc.format(f"11{s // 60:02}{s % 60:02}",
+                                       "041226")) for s in range(3000))
+    points = nmea_log.parse(log).tracks[0].points
+    assert points[-1].time - points[0].time < 2 * 3600
+
+
+def test_gga_before_the_first_rmc_is_the_day_before():
+    log = (_gga("235958") + _gga("235959")
+           + sentence("GPRMC,000000,A,5230.0000,N,01324.0000,E,,,051226,,,A"))
+    times = [p.time for p in nmea_log.parse(log).tracks[0].points]
+    midnight = 1796428800                 # 2026-12-05T00:00:00Z
+    assert times == [midnight - 2, midnight - 1, midnight]
+
+
+def test_garbled_and_cut_off_sentences_are_skipped():
+    good = _gga("100001") + _gga("100002")
+    nan = "$GPGGA,100003,52nan,N,01324.0,E,1,08,1.0,,M,,M,,\n"
+    cut = "$GPGGA,100004.00,5230.0000,N,01324.0000,E,1,08,1.0,1"
+    track, = nmea_log.parse(good + nan + cut).tracks
+    assert len(track.points) == 2
+    with pytest.raises(nmea_log.NmeaLogError):
+        nmea_log.parse(nan + nan.replace("100003", "100004"))
+
+
+def test_utf16_gpx_is_read_as_gpx():
+    gpx = ('<?xml version="1.0" encoding="UTF-16"?><gpx><trk><trkseg>'
+           '<trkpt lat="1" lon="2"/><trkpt lat="1" lon="3"/></trkseg></trk>'
+           '</gpx>').encode("utf-16")
+    assert len(track_files.parse(gpx).tracks[0].points) == 2

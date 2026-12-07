@@ -23,8 +23,11 @@ does not matter. `mirage/nmea_log.py` reads it without GTK.
 - **GGA and RMC only**, from any talker (`GP`, `GN`, `GL`, `GA`,
   `GB`/`BD`). Other sentences (GSA, GSV, VTG, …) are skipped. A sentence
   may start anywhere in a line, because many loggers write a time stamp
-  first. A sentence with a wrong `*` checksum is skipped; one without a
-  checksum is read.
+  first. A sentence with a wrong `*` checksum is skipped. One without a
+  checksum is read only in a log that has none at all; in a log with
+  checksums it is a line cut off (a logger that lost power) and skipped.
+  Numbers must be plain digits, so a garbled field such as `52nan` is
+  no position.
 - **Only fixes**: GGA with quality 1 or more, RMC with status `A`, and a
   valid latitude, longitude and time (no minutes of 60 or more, no
   latitude above 90°, no longitude above 180°). Field layouts after
@@ -33,11 +36,16 @@ does not matter. `mirage/nmea_log.py` reads it without GTK.
   follow each other and become one point; the position is the first one
   read, the altitude comes from GGA (metres above sea level), the date
   from RMC.
-- **The times as recorded**: the date is the last RMC date seen. Points
-  before the first RMC take its date; a log of GGA only starts on
-  1 January 2000. A time more than 12 hours before the previous one is
-  the next day (midnight in a log without RMC). A second that repeats or
-  goes back is skipped, so the track is always timed.
+- **The times as recorded**: a fix with an RMC date is at that date. A
+  fix without one is put within 12 hours of the fix before it, so
+  midnight in a log without RMC moves on to the next day; fixes before
+  the first RMC count back from it the same way (23:59:58 before an RMC
+  at 00:00:00 is the day before). A log of GGA only starts on
+  1 January 2000.
+- **Wrong times**: a second that repeats or goes back is skipped. A
+  single fix whose time is later than the next two fixes (a corrupt
+  time or date that passed the checksum) is skipped instead, so it
+  neither drops the rest of the drive nor adds a pause of hours.
 - A log needs two such points; else the import says "The file has no
   NMEA positions with a fix".
 
