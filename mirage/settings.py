@@ -18,6 +18,8 @@ class Settings:
     latitude: float | None = None
     longitude: float | None = None
     zoom: float = 3.0
+    # Serve apps that read gpsd on localhost port 2947 (docs/gpsd.md).
+    gpsd: bool = True
     # Tracks: playback.SPEEDS index (None: real time if the track has
     # times), loop, position noise in metres, a tunnel stretch.
     speed: int | None = None

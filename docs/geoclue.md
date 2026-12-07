@@ -36,8 +36,9 @@ A position GeoClue reports is therefore seen by GNOME Maps, Pure Maps,
 the weather apps and the nexumia apps (`phosh_toolkit.location`)
 alike. Mirage feeds GeoClue instead of each app.
 
-Apps that read gpsd or a modem directly, and Android apps in Waydroid,
-do not see it (backlog).
+Apps that read a modem directly, and Android apps in Waydroid, do not
+see it. Apps that read gpsd get the same stream from Mirage's own gpsd
+stand-in ([gpsd emulation](gpsd.md)).
 
 # Ways in that GeoClue offers
 
