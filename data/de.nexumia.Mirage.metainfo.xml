@@ -46,30 +46,38 @@
   <screenshots>
     <screenshot type="default">
       <caption>Every location app on the phone sees the chosen position</caption>
-      <image>https://github.com/nexumia-de/mirage/releases/download/v1.0.0/position-phone-light.png</image>
+      <image>https://github.com/nexumia-de/mirage/releases/download/v1.1.0/position-phone-light.png</image>
     </screenshot>
     <screenshot>
       <caption>Every location app on the phone sees the chosen position</caption>
-      <image>https://github.com/nexumia-de/mirage/releases/download/v1.0.0/position-desktop-light.png</image>
+      <image>https://github.com/nexumia-de/mirage/releases/download/v1.1.0/position-desktop-light.png</image>
     </screenshot>
     <screenshot>
       <caption>A track played at its own pace for navigation tests</caption>
-      <image>https://github.com/nexumia-de/mirage/releases/download/v1.0.0/track-phone-light.png</image>
+      <image>https://github.com/nexumia-de/mirage/releases/download/v1.1.0/track-phone-light.png</image>
     </screenshot>
     <screenshot>
       <caption>A track played at its own pace for navigation tests</caption>
-      <image>https://github.com/nexumia-de/mirage/releases/download/v1.0.0/track-desktop-light.png</image>
+      <image>https://github.com/nexumia-de/mirage/releases/download/v1.1.0/track-desktop-light.png</image>
     </screenshot>
     <screenshot>
       <caption>Tracks imported from GPX files or drawn on the map</caption>
-      <image>https://github.com/nexumia-de/mirage/releases/download/v1.0.0/tracks-phone-light.png</image>
+      <image>https://github.com/nexumia-de/mirage/releases/download/v1.1.0/tracks-phone-light.png</image>
     </screenshot>
     <screenshot>
       <caption>Tracks imported from GPX files or drawn on the map</caption>
-      <image>https://github.com/nexumia-de/mirage/releases/download/v1.0.0/tracks-desktop-light.png</image>
+      <image>https://github.com/nexumia-de/mirage/releases/download/v1.1.0/tracks-desktop-light.png</image>
     </screenshot>
   </screenshots>
   <releases>
+    <release version="1.1.0" date="2026-12-07">
+      <description>
+        <ul>
+          <li>Import NMEA logs recorded on real drives and play them back at their recorded times, from the Tracks page or with mirage --play drive.nmea.</li>
+          <li>Apps get the simulated position again when you open Location Simulator first and start a simulation later.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.0.0" date="2026-12-06">
       <description>
         <ul>
