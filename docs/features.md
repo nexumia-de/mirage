@@ -55,7 +55,6 @@ Each line is a GitHub issue; the [roadmap](roadmap.md) has the goals.
 - Routing for drawn routes along roads (needs a routing service and its
   host; decide which).
 - Place search (Nominatim; usage policy and host).
-- NMEA log import (`.nmea` files from real drives).
 - gpsd emulation for apps that read gpsd instead of GeoClue.
 - Map code shared with Cirro and Vestigia (OSM source, User-Agent,
   track layers) moved into phosh-toolkit when Mirage gets its map.

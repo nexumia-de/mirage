@@ -295,6 +295,25 @@ def test_realism_preferences_reach_new_playbacks(app, window):
     assert saved.noise == 15 and saved.tunnel
 
 
+def test_import_and_play_an_nmea_log(app, window, tmp_path):
+    from mirage import cli
+    from mirage.tracks_page import TracksPage
+    from test_nmea_log import LOG
+    page = TracksPage(window)
+    window.nav.push(page)
+    assert page.import_data(LOG.encode(), "morning") == 1
+    (_track_id, track), = window.tracks.list()
+    assert track.name == "morning" and track.timed
+    assert page._rows[0].get_subtitle().endswith("0:20 with times")
+    assert page.import_data(b"no track here", "x") == 0
+    window.map_page.watch_reported = lambda: None
+    (tmp_path / "drive.nmea").write_text(LOG)
+    app.run_command(cli.parse(["--play", "drive.nmea"]), cwd=str(tmp_path))
+    playback = app.simulation.playback
+    assert playback.speed is None and playback.duration == 20
+    app.run_command(cli.parse(["--stop"]))
+
+
 def test_command_line_position_track_and_stop(app, window, tmp_path):
     from mirage import cli
     window.map_page.watch_reported = lambda: None

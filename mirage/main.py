@@ -115,8 +115,8 @@ class Application(Adw.Application):
 
     def run_command(self, command, cwd=None):
         """Raises ValueError, OSError or GLib.Error with a message."""
-        from mirage import gpx
         from mirage import playback as pb
+        from mirage import track_files
         if command.stop:
             self.simulation.stop()
             return
@@ -130,7 +130,7 @@ class Application(Adw.Application):
         track_id = None
         if command.play:
             path = Path(cwd or ".") / command.play
-            tracks = gpx.parse(path.read_bytes(), path.stem).tracks
+            tracks = track_files.parse(path.read_bytes(), path.stem).tracks
             if not tracks:
                 raise ValueError(f"No track in {command.play}")
             track = tracks[0]

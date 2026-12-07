@@ -1,10 +1,14 @@
-"""Tracks: import GPX files (through the file chooser portal), draw a
-route on the map, and the saved tracks; tap one to play it, delete with
-Undo."""
+"""Tracks: import GPX files and NMEA logs (through the file chooser
+portal), draw a route on the map, and the saved tracks; tap one to play
+it, delete with Undo."""
 from gi.repository import Adw, Gio, GLib, Gtk
 
-from mirage import gpx, places
+from mirage import places, track_files
 from mirage import playback as pb
+
+# File name suffixes the file chooser offers. NMEA loggers also save as
+# .log or .txt; the content tells the formats apart.
+TRACK_SUFFIXES = ("gpx", "nmea", "nma", "log", "txt")
 
 
 class TracksPage(Adw.NavigationPage):
@@ -16,7 +20,7 @@ class TracksPage(Adw.NavigationPage):
 
         add = Adw.PreferencesGroup()
         for title, icon, callback in (
-                ("Import GPX File…", "document-open-symbolic", self.import_),
+                ("Import Track File…", "document-open-symbolic", self.import_),
                 ("Draw a Route", "document-edit-symbolic", self._on_draw)):
             row = Adw.ActionRow(title=title, activatable=True)
             row.add_prefix(Gtk.Image(icon_name=icon))
@@ -27,7 +31,8 @@ class TracksPage(Adw.NavigationPage):
         self.group = Adw.PreferencesGroup(title="Saved Tracks")
         self.empty = Adw.ActionRow(
             title="No tracks yet",
-            subtitle="Import a GPX file from a drive or draw a route.",
+            subtitle="Import a GPX file or NMEA log of a drive, or draw "
+                     "a route.",
             css_classes=["dim-label"])
         page.add(self.group)
         view = Adw.ToolbarView(content=page)
@@ -84,12 +89,16 @@ class TracksPage(Adw.NavigationPage):
     # Import
 
     def import_(self):
-        gpx_filter = Gtk.FileFilter(name="GPX Files")
-        gpx_filter.add_pattern("*.gpx")
-        gpx_filter.add_mime_type("application/gpx+xml")
+        tracks = Gtk.FileFilter(name="GPX Files and NMEA Logs")
+        for suffix in TRACK_SUFFIXES:
+            tracks.add_suffix(suffix)
+        tracks.add_mime_type("application/gpx+xml")
+        everything = Gtk.FileFilter(name="All Files")
+        everything.add_pattern("*")
         filters = Gio.ListStore.new(Gtk.FileFilter)
-        filters.append(gpx_filter)
-        dialog = Gtk.FileDialog(title="Import GPX File", filters=filters)
+        filters.append(tracks)
+        filters.append(everything)
+        dialog = Gtk.FileDialog(title="Import Track File", filters=filters)
         dialog.open(self.window, None, self._on_opened)
 
     def _on_opened(self, dialog, result):
@@ -106,11 +115,12 @@ class TracksPage(Adw.NavigationPage):
         self.import_data(bytes(data), name)
 
     def import_data(self, data, name):
-        """Saves the tracks and routes as tracks, the waypoints as
-        places. Returns the number of tracks."""
+        """Saves the tracks and routes of a GPX file or the drive of an
+        NMEA log as tracks, the waypoints as places. Returns the number
+        of tracks."""
         try:
-            parsed = gpx.parse(data, name)
-        except gpx.GpxError as error:
+            parsed = track_files.parse(data, name)
+        except track_files.ERRORS as error:
             self.window.toast(str(error))
             return 0
         for track in parsed.tracks:
