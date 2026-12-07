@@ -14,7 +14,8 @@ sources:
 
 Accepted (2026-12-04), from the source[^geoclue]; confirmed on the phone
 (issue #2), amended 2026-12-05 for reconnects (issue #26) and 2026-12-06 for
-the mode switch (issue #28).
+the mode switch (issue #28) and 2026-12-07 for the socket before the
+switch (issue #40).
 
 # Context
 
@@ -25,8 +26,9 @@ host helper started with `flatpak-spawn --host`.
 
 # Decision
 
-- Mirage listens on the Unix socket `/var/lib/mirage/nmea.sock` from the
-  first Start until the app closes and writes GGA and RMC once a second
+- Mirage listens on the Unix socket `/var/lib/mirage/nmea.sock` from
+  the moment it claims GeoClue (window open or first Start), before the
+  switch, until the app closes and writes GGA and RMC once a second
   to every connected reader while a simulation runs. Stop only stops
   sending.
 - The host setup, a file the setup page saves and the user runs with
@@ -45,7 +47,9 @@ host helper started with `flatpak-spawn --host`.
   open connection (phone, issue #26). So Mirage keeps the socket and
   the connections up while the app runs and only stops sending on Stop.
   An app that stays open then gets the next Start. Without the
-  connection GeoClue would never see it.
+  connection GeoClue would never see it. Likewise a GeoClue restart
+  that finds no socket left the apps without the simulation for good
+  (phone, issue #40), so the socket exists before the switch.
 - Network NMEA would announce the simulated position to every device
   on the Wi-Fi through Avahi, needs the network and Avahi permissions,
   and does not work without Avahi. The static file needs root for every

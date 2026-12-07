@@ -109,6 +109,30 @@ def test_stop_keeps_the_connection_and_start_reaches_it_again(feeder):
     assert feeder.readers == 1
 
 
+def test_open_serves_without_sending_until_start(feeder):
+    """Issue #40: the socket exists before GeoClue is switched to it; a
+    reader that connects then gets the position from the first Start."""
+    feeder.open()
+    assert feeder.serving and not feeder.running
+    assert stat.S_ISSOCK(os.stat(feeder.path).st_mode)
+    client = connect(feeder.path)
+    spin(lambda: feeder.readers == 1)
+    buffer = bytearray()
+    context = GLib.MainContext.default()
+    for _ in range(20):
+        context.iteration(False)
+    try:
+        buffer.extend(client.recv(4096))
+    except BlockingIOError:
+        pass
+    assert not buffer and feeder.fed_readers == 0
+    feeder.open()                       # no-op while serving
+    assert feeder.readers == 1
+    feeder.start(nmea.Fix(1.0, 2.0))
+    receive(client, buffer, lambda data: b"$GPGGA" in data)
+    client.close()
+
+
 def test_reader_that_connects_while_stopped_gets_the_next_start(feeder):
     feeder.start(nmea.Fix(1.0, 2.0))
     feeder.stop()

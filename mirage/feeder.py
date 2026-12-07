@@ -1,7 +1,8 @@
 """Serves the simulated position to GeoClue: a Unix socket that GeoClue
 connects to as a client (its `nmea-socket` option), GGA and RMC once a
-second to every connected reader. The socket and the open connections
-outlive a stop (GeoClue does not reconnect to an app that is still
+second to every connected reader. The socket opens before GeoClue is
+switched to it (`open()`, issue #40) and, with the open connections,
+outlives a stop (GeoClue does not reconnect to an app that is still
 open); only `close()` ends them. GLib and Gio only, no GTK."""
 import logging
 import os
@@ -17,7 +18,8 @@ INTERVAL_MS = 1000
 
 
 class Feeder(GObject.Object):
-    """`start(fix)` sends `fix` until `stop()`; `fix` may be replaced at
+    """`open()` creates the socket without sending; `start(fix)` opens
+    it if needed and sends `fix` until `stop()`; `fix` may be replaced at
     any time and goes out with the next second. With `source` set (a
     callable), each second's fix comes from `source()` instead; None
     sends nothing that second (signal lost). `stop()` only stops
@@ -69,8 +71,7 @@ class Feeder(GObject.Object):
         self.fix = fix
         if self.running:
             return
-        if not self.serving:
-            self._open()
+        self.open()
         self._timer = GLib.timeout_add(self.interval_ms, self._on_tick)
         # Apps that stayed open get the position now, not a second later.
         self._broadcast(fix)
@@ -84,7 +85,13 @@ class Feeder(GObject.Object):
         self._last = None
         log.debug("stopped sending")
 
-    def _open(self):
+    def open(self):
+        """Creates the socket without sending, so GeoClue finds it when
+        it restarts with the NMEA source. A no-op while serving. Raises
+        GLib.Error if the socket cannot be created (missing host setup:
+        docs/geoclue.md)."""
+        if self.serving:
+            return
         self._remove_stale_socket()
         service = Gio.SocketService()
         service.add_address(Gio.UnixSocketAddress.new(self.path),
