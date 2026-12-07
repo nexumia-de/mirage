@@ -96,6 +96,7 @@ class Session:
         self.watching = False
         self.json = False
         self.nmea = False
+        self.raw = 0
         self._buffer = ""
 
     @staticmethod
@@ -123,14 +124,17 @@ class Session:
 
     def report(self, fix, when=None):
         """What a watching client gets for this second: TPV and SKY in
-        JSON mode, GGA and RMC in NMEA mode (nothing without a fix)."""
+        JSON mode, GGA and RMC in NMEA or raw mode (nothing without a
+        fix)."""
         if not self.watching:
             return ""
         when = when or datetime.now(timezone.utc)
         text = ""
         if self.json:
             text += _line(tpv(fix, when)) + _line(sky(fix, when))
-        if self.nmea and fix is not None:
+        # gpsd copies an NMEA device's sentences to `nmea` and `raw`
+        # clients alike.
+        if (self.nmea or self.raw) and fix is not None:
             text += nmea.sentences(fix, when)
         return text
 
@@ -156,16 +160,20 @@ class Session:
             policy = None
         if not isinstance(policy, dict):
             return error("Invalid WATCH: JSON parse failed")
-        # As gpsd: `enable` defaults to true, `json` and `nmea` keep
-        # their earlier value when left out.
+        raw = policy.get("raw", self.raw)
+        if not isinstance(raw, int) or isinstance(raw, bool):
+            return error("Invalid WATCH: raw is not an integer")
+        # As gpsd: `enable` defaults to true, `json`, `nmea` and `raw`
+        # keep their earlier value when left out.
         self.watching = bool(policy.get("enable", True))
         self.json = bool(policy.get("json", self.json))
         self.nmea = bool(policy.get("nmea", self.nmea))
+        self.raw = raw
         return devices(self.activated) + self._watch_state()
 
     def _watch_state(self):
         return _line({"class": "WATCH", "enable": self.watching,
-                      "json": self.json, "nmea": self.nmea, "raw": 0,
+                      "json": self.json, "nmea": self.nmea, "raw": self.raw,
                       "scaled": False, "timing": False, "split24": False,
                       "pps": False})
 

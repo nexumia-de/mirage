@@ -150,6 +150,26 @@ def test_gpsd_python_client(server):
                            "8"]
 
 
+GPS_RAW_CLIENT = """
+import sys
+from gps import gps, WATCH_ENABLE, WATCH_RAW
+session = gps(host="localhost", port=sys.argv[1],
+              mode=WATCH_ENABLE | WATCH_RAW)
+while session.read() == 0:
+    if session.response.startswith("$GPGGA"):
+        print(session.response.strip())
+        break
+"""
+
+
+def test_gpsd_python_client_raw(server):
+    """WATCH_RAW (`"raw":2`) gets the NMEA sentences, as from gpsd."""
+    pytest.importorskip("gps")
+    out = run_client([sys.executable, "-c", GPS_RAW_CLIENT, str(server.port)],
+                     server)
+    assert out.startswith("$GPGGA,") and ",5230.97650,N," in out
+
+
 @pytest.mark.skipif(shutil.which("gpspipe") is None,
                     reason="gpspipe (gpsd-clients) not installed")
 def test_gpspipe(server):

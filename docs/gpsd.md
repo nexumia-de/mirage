@@ -47,10 +47,12 @@ At gpsd release-3.25 (`handle_request`)[^gpsd] and its dumps[^dump]:
 - On connect the server sends `VERSION` (Mirage: release `3.25`,
   rev `mirage`, protocol 3.15).
 - Requests end at `;` or a newline. `?WATCH={…}` replies `DEVICES`
-  then `WATCH`. `enable` defaults to true; `json` and `nmea` keep their
-  earlier value when left out[^watch]. With `json` the client gets `TPV`
-  and `SKY` once a second, with `nmea` the GGA and RMC sentences GeoClue
-  gets. `?WATCH;` only reports the policy.
+  then `WATCH`. `enable` defaults to true; `json`, `nmea` and `raw` keep
+  their earlier value when left out[^watch]. With `json` the client gets
+  `TPV` and `SKY` once a second, with `nmea` or `raw` 1 or 2 the GGA and
+  RMC sentences GeoClue gets (gpsd copies an NMEA device's sentences to
+  both, `raw_report`[^gpsd]; the `gps` client sends `raw` 2 for
+  `WATCH_RAW`). `?WATCH;` only reports the policy.
 - `?POLL;` replies `POLL` with `active`, `tpv`, `gst` (empty) and
   `sky`. `?VERSION;`, `?DEVICES;`, `?DEVICE;` as named; anything else gets
   `ERROR` "Unrecognized request".
@@ -89,6 +91,8 @@ At gpsd release-3.25 (`handle_request`)[^gpsd] and its dumps[^dump]:
 - 2026-12-07, Debian 13 with gpsd-clients 3.25: the app in demo mode
   playing a track; `gpspipe -w` and `gpspipe -r`, `?POLL;` and `cgps`
   showed the moving position (2D fix, 8/8 satellites, speed, track).
+  Review the same day: the `gps` client with `WATCH_RAW` got the GGA and
+  RMC sentences (before, Mirage ignored `raw` and sent nothing).
 - Not yet on the phone: an app there that reads gpsd.
 
 # Pitfall

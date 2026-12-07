@@ -80,6 +80,20 @@ def test_nmea_mode_sends_the_geoclue_sentences():
     assert report.endswith(nmea.sentences(FIX, WHEN))
 
 
+def test_raw_mode_sends_the_sentences_too():
+    """gpsd copies an NMEA device's sentences to `raw` clients as to
+    `nmea` ones (the `gps` client sends `"raw":1` for WATCH_RARE and
+    2 for WATCH_RAW)."""
+    session = gpsd.Session()
+    (_devices, watch) = lines(session.feed(
+        '?WATCH={"enable":true,"raw":1};', None, WHEN))
+    assert (watch["raw"], watch["nmea"], watch["json"]) == (1, False, False)
+    assert session.report(FIX, WHEN) == nmea.sentences(FIX, WHEN)
+    assert session.report(None, WHEN) == ""
+    assert "ERROR" in session.feed('?WATCH={"raw":"yes"};', None, WHEN)
+    assert session.raw == 1
+
+
 def test_watch_disable_stops_reports():
     session = gpsd.Session()
     session.feed('?WATCH={"enable":true,"json":true};', FIX, WHEN)
