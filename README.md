@@ -8,7 +8,7 @@ and the desktop: give the apps on your device a position you choose, a
 fixed place picked on a map or a GPX track played back at the speed you
 set, to test maps and turn-by-turn navigation without going outside.
 
-Status: a fixed position and tracks work (GPX import, drawn routes,
+Status: a fixed position and tracks work (GPX and NMEA log import, drawn routes,
 playback at a set speed or in real time, noise and signal loss, command
 line control); confirmed on the phone step by step. Plan:
 [milestones](https://github.com/nexumia-de/mirage/milestones),

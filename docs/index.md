@@ -17,6 +17,7 @@ Change history is in [log.md](log.md).
 # Design
 
 * [GeoClue as the way in](geoclue.md) - How a simulated position reaches apps, verified in GeoClue's source: the NMEA socket, the sentences and fields read, accuracy from HDOP, source priority, where the socket lives, what the phone must confirm.
+* [NMEA logs](nmea-logs.md) - What Mirage reads of an imported NMEA log: GGA and RMC with a fix, merged per second, at the recorded times; dates, midnight, and what is skipped.
 * [Visual design](design.md) - Stock libadwaita with the desert-amber accent, the screens and thumb reach.
 
 # Development

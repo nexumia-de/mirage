@@ -3,6 +3,7 @@ running instance, which opens its window and acts:
 
     mirage --position 52.5163,13.3777
     mirage --play drive.gpx --speed 50 --loop
+    mirage --play drive.nmea
     mirage --track "Morning drive" --multiplier 5
     mirage --stop
 
@@ -21,7 +22,7 @@ class CliError(ValueError):
 @dataclass
 class Command:
     position: tuple | None = None    # (latitude, longitude)
-    play: str | None = None          # GPX file path
+    play: str | None = None          # GPX file or NMEA log path
     track: str | None = None         # name of a saved track
     speed: float | None = None       # km/h; None: the file's times
     multiplier: float = 1.0
@@ -43,7 +44,7 @@ def parser():
     what = p.add_mutually_exclusive_group()
     what.add_argument("--position", metavar="LAT,LON",
                       help="simulate a fixed position (also geo: URIs)")
-    what.add_argument("--play", metavar="FILE", help="play a GPX file")
+    what.add_argument("--play", metavar="FILE", help="play a GPX file or NMEA log")
     what.add_argument("--track", metavar="NAME",
                       help="play a saved track by name")
     what.add_argument("--stop", action="store_true",
