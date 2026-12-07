@@ -201,6 +201,21 @@ def test_claim_without_a_socket_leaves_geoclue_alone(tmp_path):
     simulation.close()
 
 
+def test_claim_survives_an_os_error_from_the_socket(tmp_path, monkeypatch):
+    """A stale socket that cannot be removed (another user's, in a
+    directory this user cannot write) raises OSError, not GLib.Error:
+    claim() runs before the window is shown, so it must not raise."""
+    simulation = Simulation(FakeApp(), path=str(tmp_path / "nmea.sock"))
+
+    def refuse():
+        raise PermissionError(13, "Permission denied")
+    monkeypatch.setattr(simulation.feeder, "_remove_stale_socket", refuse)
+    simulation.claim()
+    assert not simulation.claimed and not simulation.feeder.serving
+    assert not (tmp_path / "mode").exists()
+    simulation.close()
+
+
 def test_close_without_claim_leaves_the_mode_alone(tmp_path):
     """An activation that only delivered a notification action never
     claimed GeoClue, so quitting does not wake the host helper."""

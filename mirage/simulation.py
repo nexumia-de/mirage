@@ -50,12 +50,13 @@ class Simulation(GObject.Object):
 
         The socket must exist before GeoClue restarts: on the phone a
         failed first connect was never retried (issue #40). If it cannot
-        be created (no host setup yet), GeoClue is left alone and the
-        next Start or Play tries again and reports the error."""
+        be created (no host setup yet, or a stale socket of another user
+        in the way), GeoClue is left alone, the window still opens and
+        the next Start or Play tries again and reports the error."""
         try:
             self.feeder.open()
-        except GLib.Error as error:
-            log.debug("not claiming GeoClue: %s", error.message)
+        except (GLib.Error, OSError) as error:
+            log.debug("not claiming GeoClue: %s", error)
             return
         self.claimed = True
         geoclue_mode.request(geoclue_mode.MIRAGE,
