@@ -153,7 +153,7 @@ class MapPage(Adw.NavigationPage):
             return
         try:
             self.simulation.start(*point)
-        except GLib.Error as error:
+        except (GLib.Error, OSError) as error:   # OSError: #42
             self.check_setup()
             self.window.toast(host_setup.explain(error))
             return

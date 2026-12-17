@@ -66,8 +66,8 @@ class Feeder(GObject.Object):
         return len(self._fed)
 
     def start(self, fix):
-        """Raises GLib.Error if the socket cannot be created (missing
-        host setup: docs/geoclue.md)."""
+        """Raises GLib.Error or OSError if the socket cannot be created
+        (missing host setup: docs/geoclue.md; see open())."""
         self.fix = fix
         if self.running:
             return
@@ -89,7 +89,8 @@ class Feeder(GObject.Object):
         """Creates the socket without sending, so GeoClue finds it when
         it restarts with the NMEA source. A no-op while serving. Raises
         GLib.Error if the socket cannot be created (missing host setup:
-        docs/geoclue.md)."""
+        docs/geoclue.md), OSError if a stale socket can't be removed (one
+        of another user) or the socket can't be opened to GeoClue (#42)."""
         if self.serving:
             return
         self._remove_stale_socket()
@@ -99,7 +100,15 @@ class Feeder(GObject.Object):
                             Gio.SocketProtocol.DEFAULT, None)
         # GeoClue runs as its own user and needs write access to connect.
         # Readers only receive; Mirage never reads what they send.
-        os.chmod(self.path, 0o666)
+        try:
+            os.chmod(self.path, 0o666)
+        except OSError:
+            # Stopped first, as in close(): a closed listener that is
+            # still active keeps the main loop busy.
+            service.stop()
+            service.close()
+            self._remove_stale_socket()
+            raise
         service.connect("incoming", self._on_incoming)
         service.start()
         self._service = service

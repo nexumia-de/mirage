@@ -151,7 +151,7 @@ class PlaybackBar(Gtk.Box):
             self.playback.seek(0)
         try:
             self.simulation.play(self.playback)
-        except GLib.Error as error:
+        except (GLib.Error, OSError) as error:   # OSError: #42
             self.playback = None
             self.page.check_setup()
             self.window.toast(host_setup.explain(error))
