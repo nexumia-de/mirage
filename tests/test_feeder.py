@@ -63,6 +63,17 @@ def test_stale_socket_from_a_crash_is_replaced(feeder):
     assert feeder.running
 
 
+def test_socket_that_cannot_be_opened_to_geoclue_is_removed(feeder, monkeypatch):
+    """#42: os.chmod fails: OSError, and no half-made socket stays."""
+    def refuse(path, mode):
+        raise PermissionError(1, "Operation not permitted", path)
+    monkeypatch.setattr(os, "chmod", refuse)
+    with pytest.raises(OSError):
+        feeder.start(nmea.Fix(1.0, 2.0))
+    assert not feeder.running and not feeder.serving
+    assert not os.path.exists(feeder.path)
+
+
 def test_missing_directory_raises(tmp_path):
     feeder = Feeder(str(tmp_path / "missing" / "nmea.sock"))
     with pytest.raises(GLib.Error):
