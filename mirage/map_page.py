@@ -2,6 +2,8 @@
 the bottom bar (thumb reach) with the status line over one of three
 bars: a point (coordinates, Save Place, Start/Stop), a track (playback
 bar) or a route being drawn (Undo, Cancel, Save)."""
+import logging
+
 from gi.repository import Adw, GLib, Gtk
 
 from mirage import NAME, coordinates, gpx, host_setup
@@ -11,6 +13,8 @@ from mirage.playback_bar import PlaybackBar
 # The portal reports every fix (distance threshold 0): Mirage compares
 # what it sends with what apps get.
 REPORTED_DISTANCE_M = 0
+
+log = logging.getLogger("mirage.map_page")
 
 
 def _icon_button(icon, label, action=None):
@@ -281,6 +285,11 @@ class MapPage(Adw.NavigationPage):
         self.refresh()
 
     def _on_reported_failed(self, _location, message):
+        # The error goes to the log and a toast, never into the status
+        # line (issue #50); the line then says what is known.
+        log.warning("cannot check the position apps receive: %s", message)
+        if message != self.reported_error:
+            self.window.toast("Cannot check which position apps receive")
         self.reported_error = message
         self.refresh()
 
@@ -293,15 +302,15 @@ class MapPage(Adw.NavigationPage):
         return ""
 
     def reported_text(self):
-        if self.reported_error:
-            return f"cannot check what apps get: {self.reported_error}"
-        if self.reported is not None:
+        """What apps receive, in words without service names (issue
+        #50); GeoClue is named only on the Host Setup page."""
+        if self.reported is not None and not self.reported_error:
             latitude, longitude, accuracy = self.reported
-            return (f"apps get {coordinates.format(latitude, longitude)} "
+            return (f"apps receive {coordinates.short(latitude, longitude)} "
                     f"(±{accuracy:.0f} m)")
         if self.simulation.readers:
-            return "GeoClue is reading"
-        return "waiting for GeoClue"
+            return "apps receive this position"
+        return "waiting for an app to ask for the position"
 
     # State
 
@@ -335,7 +344,7 @@ class MapPage(Adw.NavigationPage):
         point = self.point()
         if point is None:
             return "Tap the map or enter coordinates to choose a position"
-        here = coordinates.format(*point)
+        here = coordinates.short(*point)
         if not self.simulation.running:
-            return f"{here} · not simulated{self.open_apps_note()}"
+            return f"Not simulated · {here}{self.open_apps_note()}"
         return f"Simulating {here} · {self.reported_text()}"

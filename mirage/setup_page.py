@@ -1,16 +1,26 @@
-"""The host setup page: why it is needed, a setup file to save and run
-with one short command (long lines are hard to type on a phone), the
-same as one line to copy, Check Again, and how to undo it."""
+"""The host setup page: the state as a headline with Check Again, why
+the setup is needed, a setup file to save and run with one short command
+(long lines are hard to type on a phone), the same as one line to copy,
+and how to undo it. Once set up, the steps fold away behind Set Up
+Again (issue #51)."""
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk
 
 from mirage import host_setup
 
-STATE_TEXT = {
-    host_setup.State.MISSING: "Not set up yet.",
-    host_setup.State.NOT_WRITABLE:
-        f"{host_setup.SOCKET_DIR} belongs to another user. Run the command "
-        "again as yourself.",
-    host_setup.State.READY: "Set up. Location Simulator can serve GeoClue.",
+# State -> icon, its style class, heading, line.
+STATE_LOOKS = {
+    host_setup.State.MISSING: (
+        "dialog-warning-symbolic", "warning", "Not Set Up",
+        "Apps cannot receive the simulated position until the steps below "
+        "are done once"),
+    host_setup.State.NOT_WRITABLE: (
+        "dialog-warning-symbolic", "warning",
+        "Folder Belongs to Another User",
+        f"{host_setup.SOCKET_DIR} belongs to another user. Run the setup "
+        "again as yourself."),
+    host_setup.State.READY: (
+        "emblem-ok-symbolic", "success", "Ready",
+        "Apps receive the simulated position while you simulate one"),
 }
 
 
@@ -19,6 +29,16 @@ class SetupPage(Adw.NavigationPage):
         super().__init__(title="Host Setup", tag="setup")
         self.window = window
         page = Adw.PreferencesPage()
+        page.add(self._headline())
+
+        # Setup steps: folded away behind Set Up Again once ready.
+        self.again_group = Adw.PreferencesGroup()
+        again = Adw.ButtonRow(title="Set Up Again") \
+            if hasattr(Adw, "ButtonRow") \
+            else Adw.ActionRow(title="Set Up Again", activatable=True)
+        again.connect("activated", lambda *_: self._show_steps(True))
+        self.again_group.add(again)
+        page.add(self.again_group)
 
         intro = Adw.PreferencesGroup(
             description="Apps get their position from GeoClue. To take it "
@@ -30,6 +50,17 @@ class SetupPage(Adw.NavigationPage):
                         "stays off until you undo the setup.")
         page.add(intro)
 
+        # The setting on its own, the steps hold actions and commands
+        # only (one kind of row per list).
+        options = Adw.PreferencesGroup()
+        self.exclusive = Adw.SwitchRow(
+            title="Only the Simulated Position",
+            subtitle="Also turn off IP, Wi-Fi and cell positions, which can "
+                     "show your real area before the first simulated one. "
+                     "Then the phone has no position while not simulating.")
+        options.add(self.exclusive)
+        page.add(options)
+
         steps = Adw.PreferencesGroup(
             title="Set Up Once",
             description="Save the setup file in your home folder, run it in "
@@ -37,12 +68,6 @@ class SetupPage(Adw.NavigationPage):
                         "Location Simulator. Use doas instead of sudo if "
                         "there is no sudo. Set up with an older version? "
                         "Run the new file once.")
-        self.exclusive = Adw.SwitchRow(
-            title="Only the Simulated Position",
-            subtitle="Also turn off IP, Wi-Fi and cell positions, which can "
-                     "show your real area before the first simulated one. "
-                     "Then the phone has no position while not simulating.")
-        steps.add(self.exclusive)
         steps.add(self._save_row(
             "Save Setup File…", host_setup.INSTALL_FILE,
             lambda: host_setup.install_script(
@@ -60,19 +85,13 @@ class SetupPage(Adw.NavigationPage):
                 host_setup.install_command(self.exclusive.get_active())))
         steps.add(line)
         page.add(steps)
-
-        check = Adw.PreferencesGroup(title="State")
-        self.state_row = Adw.ActionRow(title="Checking…")
-        again = Gtk.Button(label="Check Again", valign=Gtk.Align.CENTER)
-        again.connect("clicked", lambda *_: self.refresh())
-        self.state_row.add_suffix(again)
-        check.add(self.state_row)
-        page.add(check)
+        self.step_groups = (intro, options, steps)
+        self._steps_shown = False
 
         undo = Adw.PreferencesGroup(
             title="Undo",
             description="To remove the setup and its helper, run the undo "
-                        "file the same way.")
+                        "file the same way")
         undo.add(self._save_row(
             "Save Undo File…", host_setup.REMOVE_FILE,
             host_setup.remove_script))
@@ -83,6 +102,35 @@ class SetupPage(Adw.NavigationPage):
         view.add_top_bar(Adw.HeaderBar())
         self.set_child(view)
         self.refresh()
+
+    def _headline(self):
+        """Icon, `title-1` heading, one dimmed line and Check Again."""
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        self.state_icon = Gtk.Image(
+            pixel_size=64, margin_bottom=6,
+            accessible_role=Gtk.AccessibleRole.PRESENTATION)
+        self.state_title = Gtk.Label(
+            label="Checking…", wrap=True, justify=Gtk.Justification.CENTER,
+            accessible_role=Gtk.AccessibleRole.HEADING,
+            css_classes=["title-1"])
+        self.state_line = Gtk.Label(wrap=True,
+                                    justify=Gtk.Justification.CENTER,
+                                    css_classes=["dimmed"])
+        again = Gtk.Button(label="Check Again", halign=Gtk.Align.CENTER,
+                           css_classes=["pill"], margin_top=6)
+        again.connect("clicked", lambda *_: self.refresh())
+        for widget in (self.state_icon, self.state_title, self.state_line,
+                       again):
+            box.append(widget)
+        group = Adw.PreferencesGroup()
+        group.add(box)
+        return group
+
+    def _show_steps(self, shown):
+        self._steps_shown = shown
+        for group in self.step_groups:
+            group.set_visible(shown)
+        self.again_group.set_visible(not shown)
 
     def _command_row(self, command):
         """`command`: the text, or a callable giving the current text."""
@@ -130,4 +178,12 @@ class SetupPage(Adw.NavigationPage):
 
     def refresh(self):
         state = self.window.map_page.check_setup()
-        self.state_row.set_title(STATE_TEXT[state])
+        icon, css, title, line = STATE_LOOKS[state]
+        for _, other, _, _ in STATE_LOOKS.values():
+            self.state_icon.remove_css_class(other)
+        self.state_icon.set_from_icon_name(icon)
+        self.state_icon.add_css_class(css)
+        self.state_title.set_label(title)
+        self.state_line.set_label(line)
+        self._show_steps(self._steps_shown
+                         or state is not host_setup.State.READY)
