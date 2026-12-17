@@ -149,6 +149,30 @@ def test_start_without_socket_directory_shows_why(app, window, tmp_path):
     assert not app.simulation.running
 
 
+def test_start_and_play_show_why_the_socket_failed(app, window, monkeypatch):
+    """#42: Feeder.open() raising OSError (a stale socket of another user)
+    makes a toast on Start and on Play, as a GLib.Error does."""
+    from mirage import gpx
+    from mirage.playback import Playback
+
+    def refuse():
+        raise PermissionError(13, "Permission denied", app.simulation.feeder.path)
+    monkeypatch.setattr(app.simulation.feeder, "_remove_stale_socket", refuse)
+    toasts = []
+    monkeypatch.setattr(window, "toast", toasts.append)
+    page = window.map_page
+    page.set_point(1.0, 2.0)
+    page.start.emit("clicked")
+    assert not app.simulation.running
+    assert toasts == ["Can't create the location socket: Permission denied"]
+    bar = page.playback_bar
+    monkeypatch.setattr(bar, "new_playback", lambda: Playback(gpx.Track("t", [
+        gpx.Point(1.0, 2.0), gpx.Point(1.001, 2.0)]), speed=10))
+    bar.play.emit("clicked")
+    assert not app.simulation.running and bar.playback is None
+    assert toasts[1:] == ["Can't create the location socket: Permission denied"]
+
+
 def test_coordinates_dialog_validates(window):
     from mirage.dialogs import coordinates_dialog
     got = []
