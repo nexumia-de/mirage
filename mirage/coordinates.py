@@ -33,3 +33,9 @@ def parse(text):
 def format(latitude, longitude):
     """Six decimals: about 0.1 m, enough to paste back exactly."""
     return f"{latitude:.6f}, {longitude:.6f}"
+
+
+def short(latitude, longitude):
+    """Five decimals (about 1 m) for the status line; format() is for
+    text that is pasted back."""
+    return f"{latitude:.5f}, {longitude:.5f}"

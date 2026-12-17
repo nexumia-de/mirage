@@ -26,3 +26,7 @@ def test_format_parses_back():
     text = coordinates.format(52.5162746, -13.3777041)
     assert text == "52.516275, -13.377704"
     assert coordinates.parse(text) == pytest.approx((52.516275, -13.377704))
+
+
+def test_short_has_five_decimals():
+    assert coordinates.short(52.51628, 13.37771) == "52.51628, 13.37771"
