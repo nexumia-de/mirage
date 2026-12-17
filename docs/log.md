@@ -1,5 +1,8 @@
 # Directory Update Log
 
+## 2026-12-17
+* **Update**: issue #48: the toolkit's page composition rules: bottom bar buttons (Start/Stop, Cancel, Save Route, Play/Pause) are plain buttons 48 px high (`.mirage-bar-button` in `style.css`) instead of `pill`; `dimmed` instead of the deprecated `dim-label`; "Saved routes play at a set speed" without a trailing period ([visual design](design.md)).
+
 ## 2026-12-06
 * **Update**: the reusable workflows and the pre-commit hooks of phosh-toolkit are pinned to v0.10.0 (`3cf8d3f`, before v0.9.1). Its Flatpak workflow takes each screenshot once (phone, light) on a pull request instead of at every size and colour scheme, and a newer push cancels the builds of the older one; release pull requests, pushes to the default branch and tags are unchanged. The `phosh-toolkit` module in the manifest and the `toolkit` submodule move with them (`tests/test_metadata.py` requires one commit for all), so the app ships the shared code of v0.10.0 ([dependencies](dependencies.md)); libshumate stays at 1.7.0.
 
