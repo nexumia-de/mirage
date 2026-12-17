@@ -46,30 +46,41 @@
   <screenshots>
     <screenshot type="default">
       <caption>Every location app on the phone sees the chosen position</caption>
-      <image>https://github.com/nexumia-de/mirage/releases/download/v1.1.0/position-phone-light.png</image>
+      <image>https://github.com/nexumia-de/mirage/releases/download/v1.1.1/position-phone-light.png</image>
     </screenshot>
     <screenshot>
       <caption>Every location app on the phone sees the chosen position</caption>
-      <image>https://github.com/nexumia-de/mirage/releases/download/v1.1.0/position-desktop-light.png</image>
+      <image>https://github.com/nexumia-de/mirage/releases/download/v1.1.1/position-desktop-light.png</image>
     </screenshot>
     <screenshot>
       <caption>A track played at its own pace for navigation tests</caption>
-      <image>https://github.com/nexumia-de/mirage/releases/download/v1.1.0/track-phone-light.png</image>
+      <image>https://github.com/nexumia-de/mirage/releases/download/v1.1.1/track-phone-light.png</image>
     </screenshot>
     <screenshot>
       <caption>A track played at its own pace for navigation tests</caption>
-      <image>https://github.com/nexumia-de/mirage/releases/download/v1.1.0/track-desktop-light.png</image>
+      <image>https://github.com/nexumia-de/mirage/releases/download/v1.1.1/track-desktop-light.png</image>
     </screenshot>
     <screenshot>
       <caption>Tracks imported from GPX files or drawn on the map</caption>
-      <image>https://github.com/nexumia-de/mirage/releases/download/v1.1.0/tracks-phone-light.png</image>
+      <image>https://github.com/nexumia-de/mirage/releases/download/v1.1.1/tracks-phone-light.png</image>
     </screenshot>
     <screenshot>
       <caption>Tracks imported from GPX files or drawn on the map</caption>
-      <image>https://github.com/nexumia-de/mirage/releases/download/v1.1.0/tracks-desktop-light.png</image>
+      <image>https://github.com/nexumia-de/mirage/releases/download/v1.1.1/tracks-desktop-light.png</image>
     </screenshot>
   </screenshots>
   <releases>
+    <release version="1.1.1" date="2026-12-17">
+      <description>
+        <ul>
+          <li>The buttons in the bottom bar are plain buttons that fit the rest of the app.</li>
+          <li>The status line says in plain words whether apps receive the simulated position.</li>
+          <li>Host Setup starts with whether the setup is done and folds the steps away once it is.</li>
+          <li>Start and Play now say why the location socket could not be created instead of doing nothing.</li>
+          <li>Results appear even while the view keeps redrawing.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.1.0" date="2026-12-07">
       <description>
         <ul>
