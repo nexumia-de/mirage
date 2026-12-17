@@ -91,7 +91,7 @@ def test_banner_when_host_setup_missing(app, tmp_path, monkeypatch):
     window.destroy()
 
 
-def test_pick_start_move_stop(app, window):
+def test_pick_start_move_stop(app, window, monkeypatch):
     page = window.map_page
     page.map.emit("picked", 52.5, 13.4)
     assert app.settings_store.load().latitude == 52.5
@@ -99,14 +99,23 @@ def test_pick_start_move_stop(app, window):
     page.start.emit("clicked")
     assert app.simulation.running
     assert page.start.get_label() == "Stop"
-    assert page.status.get_label().startswith("Simulating 52.500000, 13.400000")
+    assert page.status.get_label().startswith("Simulating 52.50000, 13.40000")
     page.map.emit("picked", 48.1, 11.6)
     assert app.simulation.feeder.fix.latitude == 48.1
     page._on_reported(None, 48.1, 11.6, 3.0)
-    assert "apps get 48.100000, 11.600000 (±3 m)" in page.status.get_label()
+    assert "apps receive 48.10000, 11.60000 (±3 m)" in page.status.get_label()
+    # Issue #50: a failed check is a toast, not text in the status line.
+    toasts = []
+    monkeypatch.setattr(window, "toast", toasts.append)
+    page._on_reported_failed(None, "portal said no")
+    page._on_reported_failed(None, "portal said no")
+    assert toasts == ["Cannot check which position apps receive"]
+    assert "portal said no" not in page.status.get_label()
+    assert "GeoClue" not in page.status.get_label()
     app.activate_action("stop-simulation", None)
     assert not app.simulation.running
     assert page.start.get_label() == "Start"
+    assert page.status.get_label().startswith("Not simulated · 48.10000")
     assert not page.map.reported.get_visible()
 
 
@@ -197,9 +206,34 @@ def test_setup_page_shows_the_command(window):
     from mirage.setup_page import SetupPage
     page = SetupPage(window)
     window.nav.push(page)
-    assert page.state_row.get_title().startswith("Set up")
+    assert page.state_title.get_label() == "Ready"
     assert window.nav.get_visible_page().get_tag() == "setup"
     assert host_setup.CONF_PATH in host_setup.install_command()
+
+
+def test_setup_page_leads_with_the_state(window, tmp_path, monkeypatch):
+    """Issue #51: the state is the headline; once ready the steps fold
+    away behind Set Up Again; the switch has a group of its own."""
+    from gi.repository import Adw
+    from mirage import host_setup
+    from mirage.setup_page import SetupPage
+    page = SetupPage(window)
+    assert page.state_title.has_css_class("title-1")
+    assert page.state_line.has_css_class("dimmed")
+    intro, options, steps = page.step_groups
+    assert not any(group.get_visible() for group in page.step_groups)
+    assert page.again_group.get_visible()
+    page._show_steps(True)
+    assert all(group.get_visible() for group in page.step_groups)
+    assert not page.again_group.get_visible()
+    assert page.exclusive.get_parent() is not None
+    assert isinstance(page.exclusive, Adw.SwitchRow)
+
+    monkeypatch.setattr(host_setup, "SOCKET_DIR", str(tmp_path / "missing"))
+    page = SetupPage(window)
+    assert page.state_title.get_label() == "Not Set Up"
+    assert all(group.get_visible() for group in page.step_groups)
+    assert not page.again_group.get_visible()
 
 
 def test_setup_file_is_written(window, tmp_path):

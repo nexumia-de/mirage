@@ -57,7 +57,7 @@ def test_screenshot_actions_name_demo_data():
 
 def test_reader_connects_like_geoclue(tmp_path):
     """The stand-in connects once the socket exists, so the status line
-    says GeoClue is reading instead of waiting."""
+    says apps receive the position instead of waiting."""
     from gi.repository import GLib
     from mirage.feeder import Feeder
     from mirage import nmea

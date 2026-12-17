@@ -33,7 +33,7 @@ violet `#6741d9` (from Vestigia's design notes, 2026-11-16).
 | Screen | Narrow (≤ 600 sp) | Wide |
 |---|---|---|
 | Map (root) | Full-height map; a banner with Set Up while the host setup is missing; bottom bar with the status line, Enter Coordinates, Save Place and a wide Start/Stop button | Same, the bottom bar clamped to 600 px |
-| Setup | Pushed page: why, the command with Copy, the state with Check Again, the undo command | Same |
+| Setup | Pushed page led by the state as a headline (icon, `title-1` "Ready" / "Not Set Up" / "Folder Belongs to Another User", one `dimmed` line) with Check Again; then why, the "Only the Simulated Position" switch in a group of its own, "Set Up Once" (save the file, the commands with Copy), the undo file and command. Once ready, why, the switch and the steps fold behind a "Set Up Again" row (issue #51) | Same |
 | Saved places | Pushed page; tap to go there, delete with Undo | Same |
 | Tracks | Pushed page: Import Track File… (GPX or NMEA log), Draw a Route, saved tracks (length, duration); tap to select, delete with Undo | Same |
 | Map with a track | The track as an accent line, fitted; the playback bar replaces the point bar: name and Close, progress (seek) with time, speed drop-down, Loop toggle, a wide Play/Pause/Resume button, Stop | Same, clamped to 600 px |
@@ -55,4 +55,11 @@ period (page composition P8 of phosh-toolkit's `docs/design.md`).
 The simulated point is a filled accent dot with a light border
 (`.mirage-point`); the position GeoClue reports to apps is a larger
 accent ring (`.mirage-reported`), so both stay visible when they
-match. The status line carries the same information as text.
+match. The status line carries the same information as text, in
+words without service names (issue #50): "Not simulated · 52.51628,
+13.37771", "Simulating … · waiting for an app to ask for the
+position", "… · apps receive this position", "… · apps receive
+52.51628, 13.37771 (±3 m)"; five decimals (about 1 m), where pasted
+text keeps six. A failed check of what apps receive is a toast and a
+log line, never text in the status line. GeoClue is named only on the
+Host Setup page, in the log and in the problem report.

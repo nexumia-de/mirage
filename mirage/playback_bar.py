@@ -220,7 +220,7 @@ class PlaybackBar(Gtk.Box):
                    f"{current.length / 1000:.1f} km · not simulated" \
                    + self.page.open_apps_note()
         if current.in_signal_loss():
-            return "Signal lost (tunnel) · apps get no position"
+            return "Signal lost (tunnel) · apps receive no position"
         if current.finished:
             return "End of the track · standing still"
         fix = self.simulation.last_fix
