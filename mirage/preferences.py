@@ -31,7 +31,7 @@ class PreferencesDialog(Adw.PreferencesDialog):
         tracks = Adw.PreferencesGroup(
             title="Tracks",
             description="To test how apps handle an imprecise or lost "
-                        "position.")
+                        "position")
         self.noise_row = Adw.ComboRow(
             title="Position Noise",
             subtitle="Random offset of each position",
