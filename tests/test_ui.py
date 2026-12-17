@@ -1,6 +1,7 @@
 """The window, preferences and About dialog through the real widgets.
 Needs a display (CI runs pytest under xvfb-run)."""
 import os
+from pathlib import Path
 
 import pytest
 
@@ -69,6 +70,17 @@ def test_map_page_is_the_root(window):
     assert window.nav.get_navigation_stack().get_n_items() == 1
     assert not window.map_page.start.get_sensitive()
     assert not window.lookup_action("save-place").get_enabled()
+
+
+def test_bottom_bar_buttons_are_plain_and_tall(window):
+    page = window.map_page
+    buttons = [page.start, page.draw_save, page.playback_bar.play]
+    for button in buttons:
+        assert not button.has_css_class("pill")
+        assert button.has_css_class("mirage-bar-button")
+    style = (Path(__file__).parent.parent / "mirage" / "style.css").read_text()
+    assert ".mirage-bar-button {\n  min-height: 48px;" in style
+    assert page.status.has_css_class("dimmed")
 
 
 def test_banner_when_host_setup_missing(app, tmp_path, monkeypatch):
