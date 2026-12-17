@@ -78,7 +78,13 @@ At GeoClue d76cf14 (2.8.2 plus 6 commits, 2026-11-22):
   connected in the 7 minutes after, with three clients open; a GeoClue
   restart while the socket existed fixed it. So Mirage creates the
   socket before it asks for the switch (`Simulation.claim`), and asks
-  for none if the socket cannot be created.
+  for none if the socket cannot be created. Creating it fails with
+  `GLib.Error` (no socket directory: the host setup is missing) or with
+  `OSError` (a stale socket of another user that Mirage may not remove
+  from `/var/lib/mirage`, or `chmod` failing; the half-made socket is
+  removed again). Start and Play show both as a toast,
+  `host_setup.explain`: "Can't create the location socket: Permission
+  denied" (#42).
 - **Avahi is independent.** The socket service is added whether or not
   Avahi runs, and survives Avahi going away[^nmea].
 - **Reading.** Lines end at `\r` or `\n`. After each line GeoClue keeps

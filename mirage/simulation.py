@@ -77,7 +77,7 @@ class Simulation(GObject.Object):
         return self.feeder.readers
 
     def start(self, latitude, longitude):
-        """Raises GLib.Error if the socket cannot be created."""
+        """Raises GLib.Error or OSError if the socket cannot be created."""
         self.point = (latitude, longitude)
         self.playback = None
         self.feeder.source = None
@@ -88,7 +88,7 @@ class Simulation(GObject.Object):
 
     def play(self, playback):
         """Plays `playback` (a playback.Playback) from where it stands.
-        Raises GLib.Error like start()."""
+        Raises GLib.Error or OSError like start()."""
         self.playback = playback
         playback.accuracy = self.accuracy
         self.last_fix = playback.fix()
