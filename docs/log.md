@@ -1,6 +1,7 @@
 # Directory Update Log
 
 ## 2026-12-17
+* **Update**: the toolkit pin (manifest, submodule `toolkit/`, reusable workflows, pre-commit hooks) is `v0.14.0` (`a74da69`, was `v0.10.0`), issue #46: results of `tasks.run` arrive even while slow frames keep redrawing (toolkit #100). No call changed.
 * **Update**: issue #48: the toolkit's page composition rules: bottom bar buttons (Start/Stop, Cancel, Save Route, Play/Pause) are plain buttons 48 px high (`.mirage-bar-button` in `style.css`) instead of `pill`; `dimmed` instead of the deprecated `dim-label`; "Saved routes play at a set speed" without a trailing period ([visual design](design.md)).
 
 ## 2026-12-06
