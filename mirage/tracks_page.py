@@ -30,9 +30,9 @@ class TracksPage(Adw.NavigationPage):
 
         self.group = Adw.PreferencesGroup(title="Saved Tracks")
         self.empty = Adw.ActionRow(
-            title="No tracks yet",
+            title="No Tracks Yet",
             subtitle="Import a GPX file or NMEA log of a drive, or draw "
-                     "a route.",
+                     "a route",
             css_classes=["dimmed"])
         page.add(self.group)
         view = Adw.ToolbarView(content=page)

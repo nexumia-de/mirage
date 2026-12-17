@@ -1,6 +1,7 @@
 # Directory Update Log
 
 ## 2026-12-17
+* **Update**: issue #55: the remaining single-sentence texts lose their trailing period (empty Places and Tracks pages, the Tracks group in preferences, the coordinates dialog); "No Tracks Yet" uses header capitalisation ([visual design](design.md)).
 * **Update**: issue #48: the toolkit's page composition rules: bottom bar buttons (Start/Stop, Cancel, Save Route, Play/Pause) are plain buttons 48 px high (`.mirage-bar-button` in `style.css`) instead of `pill`; `dimmed` instead of the deprecated `dim-label`; "Saved routes play at a set speed" without a trailing period ([visual design](design.md)).
 
 ## 2026-12-06

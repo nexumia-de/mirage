@@ -44,7 +44,7 @@ def coordinates_dialog(point, on_point):
     text = coordinates.format(*point) if point else ""
     return text_dialog(
         "Enter Coordinates",
-        "Latitude and longitude in degrees, or a geo: link.",
+        "Latitude and longitude in degrees, or a geo: link",
         text, "Go", coordinates.parse,
         lambda value: on_point(*coordinates.parse(value)))
 
