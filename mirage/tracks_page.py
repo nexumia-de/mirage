@@ -33,7 +33,7 @@ class TracksPage(Adw.NavigationPage):
             title="No tracks yet",
             subtitle="Import a GPX file or NMEA log of a drive, or draw "
                      "a route.",
-            css_classes=["dim-label"])
+            css_classes=["dimmed"])
         page.add(self.group)
         view = Adw.ToolbarView(content=page)
         view.add_top_bar(Adw.HeaderBar())

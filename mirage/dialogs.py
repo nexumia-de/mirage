@@ -55,7 +55,7 @@ def _name(text):
 
 
 def route_name_dialog(on_name):
-    return text_dialog("Save Route", "Saved routes play at a set speed.",
+    return text_dialog("Save Route", "Saved routes play at a set speed",
                        "Route", "Save", _name,
                        lambda value: on_name(value.strip()))
 

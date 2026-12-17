@@ -44,7 +44,7 @@ class PlaybackBar(Gtk.Box):
         self.scale.update_property([Gtk.AccessibleProperty.LABEL],
                                    ["Position on the track"])
         self.scale.connect("value-changed", self._on_seek)
-        self.time = Gtk.Label(css_classes=["caption", "numeric", "dim-label"])
+        self.time = Gtk.Label(css_classes=["caption", "numeric", "dimmed"])
         middle = Gtk.Box(spacing=6)
         middle.append(self.scale)
         middle.append(self.time)
@@ -60,7 +60,7 @@ class PlaybackBar(Gtk.Box):
         self.loop.update_property([Gtk.AccessibleProperty.LABEL], ["Loop"])
         self.loop.set_size_request(48, 48)
         self.loop.connect("toggled", self._on_loop)
-        self.play = Gtk.Button(css_classes=["pill", "suggested-action"],
+        self.play = Gtk.Button(css_classes=["suggested-action", "mirage-bar-button"],
                                hexpand=True)
         self.play.connect("clicked", self._on_play)
         self.stop = _icon_button("media-playback-stop-symbolic", "Stop",
