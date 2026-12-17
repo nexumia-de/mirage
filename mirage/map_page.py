@@ -71,7 +71,7 @@ class MapPage(Adw.NavigationPage):
         self.refresh()
 
     def _bottom(self):
-        self.status = Gtk.Label(xalign=0, wrap=True, css_classes=["dim-label"],
+        self.status = Gtk.Label(xalign=0, wrap=True, css_classes=["dimmed"],
                                 margin_top=8, margin_start=12, margin_end=12)
         self.bars = Gtk.Stack(vhomogeneous=False)
         self.bars.add_named(self._point_bar(), "point")
@@ -84,7 +84,7 @@ class MapPage(Adw.NavigationPage):
         return Adw.Clamp(maximum_size=600, child=box)
 
     def _point_bar(self):
-        self.start = Gtk.Button(css_classes=["pill", "suggested-action"],
+        self.start = Gtk.Button(css_classes=["suggested-action", "mirage-bar-button"],
                                 hexpand=True, valign=Gtk.Align.CENTER)
         self.start.connect("clicked", self._on_start_clicked)
         bar = Gtk.Box(spacing=12, margin_top=8, margin_bottom=12,
@@ -99,11 +99,12 @@ class MapPage(Adw.NavigationPage):
     def _draw_bar(self):
         undo = _icon_button("edit-undo-symbolic", "Remove Last Point")
         undo.connect("clicked", lambda *_: self._draw_undo())
-        cancel = Gtk.Button(label="Cancel", css_classes=["pill"],
+        cancel = Gtk.Button(label="Cancel", css_classes=["mirage-bar-button"],
                             valign=Gtk.Align.CENTER)
         cancel.connect("clicked", lambda *_: self.stop_drawing())
         self.draw_save = Gtk.Button(label="Save Route", hexpand=True,
-                                    css_classes=["pill", "suggested-action"],
+                                    css_classes=["suggested-action",
+                                                 "mirage-bar-button"],
                                     valign=Gtk.Align.CENTER)
         self.draw_save.connect("clicked", lambda *_: self._draw_save())
         bar = Gtk.Box(spacing=12, margin_top=8, margin_bottom=12,

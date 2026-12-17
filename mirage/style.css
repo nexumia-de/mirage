@@ -32,3 +32,9 @@
   min-width: 30px;
   min-height: 30px;
 }
+
+/* Buttons in the bottom bars: plain buttons (adaptive rule 10, not
+   `pill`) as tall as the 48 px icon buttons beside them. */
+.mirage-bar-button {
+  min-height: 48px;
+}
