@@ -28,6 +28,8 @@ def app(tmp_path_factory):
     host_setup.SOCKET_PATH = str(tmp_path_factory.mktemp("sock") / "nmea.sock")
     application = Application()
     application.register(None)
+    # Any free port: a gpsd on the machine keeps 2947.
+    application.simulation.gpsd.port = 0
     Adw.init()
     yield application
     host_setup.SOCKET_PATH = saved
@@ -281,6 +283,41 @@ def test_style_choice_is_saved(app):
     dialog.accuracy_row.set_selected(2)
     assert app.settings_store.load().accuracy == 50
     assert app.simulation.accuracy == 50
+    window.destroy()
+
+
+def test_gpsd_switch_is_saved(app):
+    from mirage.preferences import PreferencesDialog
+    window = new_window(app)
+    dialog = PreferencesDialog(window)
+    assert dialog.gpsd_row.get_active()
+    assert "port 2947" in dialog.gpsd_row.get_subtitle()
+    dialog.gpsd_row.set_active(False)
+    assert app.settings_store.load().gpsd is False
+    assert not app.simulation.gpsd_enabled and not app.simulation.gpsd.serving
+    dialog.gpsd_row.set_active(True)
+    assert app.settings_store.load().gpsd is True
+    assert app.simulation.gpsd.serving
+    window.destroy()
+
+
+def test_gpsd_port_in_use_until_it_is_free(app):
+    """Preferences says when a real gpsd holds the port, and takes the
+    port when opened after that gpsd has stopped."""
+    import socket
+
+    from mirage.preferences import PreferencesDialog
+    window = new_window(app)
+    simulation = app.simulation
+    simulation.gpsd.close()
+    with socket.create_server(("127.0.0.1", 0)) as other:
+        simulation.gpsd.port = other.getsockname()[1]
+        dialog = PreferencesDialog(window)
+        assert "in use" in dialog.gpsd_row.get_subtitle()
+        assert not simulation.gpsd.serving
+    dialog = PreferencesDialog(window)
+    assert "in use" not in dialog.gpsd_row.get_subtitle()
+    assert simulation.gpsd.serving and simulation.gpsd_error is None
     window.destroy()
 
 

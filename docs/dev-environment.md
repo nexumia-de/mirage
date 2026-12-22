@@ -13,7 +13,9 @@ generated: { by: claude-code/2.1.333, at: 2026-12-01T07:30:00Z }
 `/usr/bin/python3.12`. The tests also need `gir1.2-soup-3.0` and
 `gir1.2-secret-1` (the feedback dialog), `gir1.2-shumate-1.0` (the
 map) and `gir1.2-xdp-1.0` with `gir1.2-xdpgtk4-1.0` (the location
-portal). Screenshots need `libgtk-4-bin` (Broadway).
+portal). Screenshots need `libgtk-4-bin` (Broadway). The gpsd tests
+run gpsd's own clients where installed: `python3-gps` (CI installs it)
+and `gpsd-clients` (`gpspipe`, `cgps`; [gpsd emulation](gpsd.md)).
 
 # Tests
 
@@ -29,5 +31,7 @@ From the source tree the shared package comes from the sibling checkout
 - `gitlab.freedesktop.org`: GeoClue's source, to verify facts in
   [GeoClue](geoclue.md). Allowed in the personal cloud environment
   `mirage`.
+- `gitlab.com`: gpsd's source, to verify facts in
+  [gpsd emulation](gpsd.md).
 - `tile.openstreetmap.org`: map tiles at run time. Blocked in the
   cloud container, so local screenshots show an empty map.

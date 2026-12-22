@@ -11,6 +11,7 @@ from gi.repository import Gio, GLib, GObject
 
 from mirage import coordinates, geoclue_mode, host_setup, nmea
 from mirage.feeder import Feeder
+from mirage.gpsd_server import GpsdServer
 
 log = logging.getLogger("mirage.simulation")
 
@@ -26,7 +27,7 @@ class Simulation(GObject.Object):
                     "tick": (GObject.SignalFlags.RUN_FIRST, None, ())}
 
     def __init__(self, app, path=None,
-                 accuracy=nmea.DEFAULT_ACCURACY):
+                 accuracy=nmea.DEFAULT_ACCURACY, gpsd=True, gpsd_port=None):
         super().__init__()
         self.app = app
         self.accuracy = accuracy
@@ -37,6 +38,12 @@ class Simulation(GObject.Object):
         self.claimed = False
         self.feeder = Feeder(path)
         self.feeder.connect("readers-changed", lambda *_: self.emit("changed"))
+        # Apps that read gpsd get the same stream (docs/gpsd.md).
+        self.gpsd = GpsdServer() if gpsd_port is None else GpsdServer(gpsd_port)
+        self.gpsd_enabled = gpsd
+        self.gpsd_error = None
+        self.feeder.connect("position",
+                            lambda _feeder, fix: self.gpsd.report(fix))
 
     def claim(self):
         """Opens the socket, then asks the host to give GeoClue the
@@ -52,7 +59,10 @@ class Simulation(GObject.Object):
         failed first connect was never retried (issue #40). If it cannot
         be created (no host setup yet, or a stale socket of another user
         in the way), GeoClue is left alone, the window still opens and
-        the next Start or Play tries again and reports the error."""
+        the next Start or Play tries again and reports the error.
+
+        The gpsd port opens here too, independent of the socket."""
+        self.open_gpsd()
         try:
             self.feeder.open()
         except (GLib.Error, OSError) as error:
@@ -61,6 +71,28 @@ class Simulation(GObject.Object):
         self.claimed = True
         geoclue_mode.request(geoclue_mode.MIRAGE,
                              os.path.dirname(self.feeder.path))
+
+    def set_gpsd(self, enabled):
+        """Opens or closes the gpsd port; while closed the app does not
+        claim it at the next window either."""
+        self.gpsd_enabled = enabled
+        if enabled:
+            self.open_gpsd()
+        else:
+            self.gpsd.close()
+            self.gpsd_error = None
+
+    def open_gpsd(self):
+        """Opens the gpsd port if enabled. If it is taken (a real gpsd
+        runs), `gpsd_error` says so and the simulation runs without."""
+        if not self.gpsd_enabled:
+            return
+        try:
+            self.gpsd.open()
+            self.gpsd_error = None
+        except GLib.Error as error:
+            log.debug("no gpsd port: %s", error.message)
+            self.gpsd_error = error.message
 
     @property
     def running(self):
@@ -136,6 +168,7 @@ class Simulation(GObject.Object):
         GeoClue the phone's GPS back if this process claimed it."""
         self.stop()
         self.feeder.close()
+        self.gpsd.close()
         if self.claimed:
             geoclue_mode.request(geoclue_mode.GPS,
                                  os.path.dirname(self.feeder.path))
