@@ -38,7 +38,8 @@ Each line is a GitHub issue; the [roadmap](roadmap.md) has the goals.
 - Playback engine: interpolate at 1 Hz, heading and speed from the
   track, real time from timestamps or a constant speed, multiplier.
 - Playback bar: play/pause, speed, progress with seek, loop.
-- Draw a route on the map by tapping points (straight segments).
+- Draw a route on the map by tapping points: straight segments, or
+  along roads on request ([routes along roads](routing.md)).
 - Realism options: position noise, accuracy, signal loss for a stretch
   (tunnel), to test rerouting and lost-fix handling.
 - Saved tracks library.
@@ -52,8 +53,6 @@ Each line is a GitHub issue; the [roadmap](roadmap.md) has the goals.
 
 # Backlog
 
-- Routing for drawn routes along roads (needs a routing service and its
-  host; decide which).
 - Place search (Nominatim; usage policy and host).
 - Map code shared with Cirro and Vestigia (OSM source, User-Agent,
   track layers) moved into phosh-toolkit when Mirage gets its map.

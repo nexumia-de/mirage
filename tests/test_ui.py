@@ -76,7 +76,7 @@ def test_map_page_is_the_root(window):
 
 def test_bottom_bar_buttons_are_plain_and_tall(window):
     page = window.map_page
-    buttons = [page.start, page.draw_save, page.playback_bar.play]
+    buttons = [page.start, page.draw_bar.save, page.playback_bar.play]
     for button in buttons:
         assert not button.has_css_class("pill")
         assert button.has_css_class("mirage-bar-button")
@@ -371,19 +371,19 @@ def test_draw_a_route_and_play_it_at_a_set_speed(app, window, monkeypatch):
     import mirage.dialogs as dialogs
     map_page = window.map_page
     map_page.start_drawing()
-    assert not map_page.draw_save.get_sensitive()
+    assert not map_page.draw_bar.save.get_sensitive()
     for lat in (52.0, 52.001, 52.002):
         map_page.map.emit("picked", lat, 13.0)
-    map_page._draw_undo()
-    assert map_page.drawn == [(52.0, 13.0), (52.001, 13.0)]
-    assert map_page.draw_save.get_sensitive()
+    map_page.draw_bar.undo.emit("clicked")
+    assert map_page.draw_bar.points == [(52.0, 13.0), (52.001, 13.0)]
+    assert map_page.draw_bar.save.get_sensitive()
 
     class Shown:
         def present(self, _parent):
             pass
     monkeypatch.setattr(dialogs, "route_name_dialog",
                         lambda on_name: (on_name("Test route"), Shown())[1])
-    map_page._draw_save()
+    map_page.draw_bar.save.emit("clicked")
     assert map_page.mode == "track"
     assert [t.name for _, t in window.tracks.list()] == ["Test route"]
     bar = map_page.playback_bar
@@ -391,6 +391,135 @@ def test_draw_a_route_and_play_it_at_a_set_speed(app, window, monkeypatch):
     bar.play.emit("clicked")
     assert app.simulation.feeder.source().speed == pytest.approx(50 / 3.6)
     app.simulation.stop()
+
+
+@pytest.fixture
+def drawing(window, monkeypatch):
+    """The draw bar with three points and a stand-in routing service."""
+    import osrm_server
+    from mirage import routing
+    monkeypatch.setattr(routing, "MIN_INTERVAL_S", 0)
+    with osrm_server.serve() as osrm:
+        bar = window.map_page.draw_bar
+        bar.router = routing.Router(server=osrm.url)
+        window.map_page.start_drawing()
+        assert not bar.follow.get_sensitive()
+        for lat, lon in ((52.0, 13.0), (52.01, 13.01), (52.02, 13.0)):
+            window.map_page.map.emit("picked", lat, lon)
+        yield bar, osrm
+        window.map_page.stop_drawing()
+
+
+def _follow(bar, profile):
+    from phosh_toolkit.testing import run_until
+    bar.activate_action("draw.follow-roads", GLib.Variant("s", profile))
+    run_until(lambda: bar._pending is None)
+
+
+def test_follow_roads_and_save(window, drawing, monkeypatch):
+    import mirage.dialogs as dialogs
+    bar, osrm = drawing
+    status = window.map_page.status
+    assert not osrm.requests                    # nothing is sent unasked
+    assert bar.follow.get_sensitive() and not bar.straight.get_enabled()
+    osrm.gate.clear()
+    bar.activate_action("draw.follow-roads", GLib.Variant("s", "bike"))
+    assert status.get_label() == "Looking for the way along roads…"
+    assert not bar.save.get_sensitive()
+    assert not bar.follow_action.get_enabled() and bar.straight.get_enabled()
+    osrm.gate.set()
+    from phosh_toolkit.testing import run_until
+    run_until(lambda: bar._pending is None)
+    assert status.get_label() == ("4.3 km along roads by bike\nRoutes by "
+                                  "FOSSGIS from OpenStreetMap data")
+    assert len(window.map_page.map.path.get_nodes()) == 5
+    assert bar.save.get_sensitive() and bar.straight.get_enabled()
+
+    class Shown:
+        def present(self, _parent):
+            pass
+    monkeypatch.setattr(dialogs, "route_name_dialog",
+                        lambda on_name: (on_name("Roads"), Shown())[1])
+    bar.save.emit("clicked")
+    (_track_id, track), = window.tracks.list()
+    assert [(p.latitude, p.longitude) for p in track.points] == [
+        (52.0, 13.0), (52.0, 13.01), (52.01, 13.01), (52.01, 13.0),
+        (52.02, 13.0)]
+    assert window.map_page.mode == "track" and len(osrm.requests) == 1
+
+
+def test_the_follow_roads_menu_fits_a_phone(window, drawing):
+    """GTK closes a menu wider than the 360 px screen at once."""
+    from gi.repository import Gtk
+    from phosh_toolkit.testing import run_until
+    bar, _osrm = drawing
+    popover = bar.follow.get_popover()
+    popover.set_autohide(False)         # no window manager gives it focus
+    bar.follow.popup()
+    run_until(lambda: popover.get_width() > 0 or not popover.get_visible())
+    width = popover.measure(Gtk.Orientation.HORIZONTAL, -1)[1]
+    bar.follow.popdown()
+    assert 0 < width < 340
+
+
+def test_changed_points_go_back_to_straight_lines(window, drawing):
+    bar, osrm = drawing
+    _follow(bar, "car")
+    window.map_page.map.emit("picked", 52.03, 13.0)
+    assert bar.route is None and len(bar.path()) == 4
+    assert window.map_page.status.get_label() == (
+        "4 points · back to straight lines")
+    window.map_page.map.emit("picked", 52.04, 13.0)
+    assert window.map_page.status.get_label() == "5 points · tap to add more"
+    _follow(bar, "foot")
+    assert "on foot" in window.map_page.status.get_label()
+    bar.activate_action("draw.straight-lines", None)
+    assert bar.path() == bar.points
+    assert window.map_page.status.get_label() == "5 points · tap to add more"
+    assert len(osrm.requests) == 2
+
+
+def test_straight_lines_cancels_a_waiting_request(window, drawing):
+    bar, osrm = drawing
+    osrm.gate.clear()
+    bar.activate_action("draw.follow-roads", GLib.Variant("s", "car"))
+    assert bar._pending is not None
+    bar.activate_action("draw.straight-lines", None)
+    assert bar._pending is None and bar.route is None
+    assert bar.save.get_sensitive() and bar.follow_action.get_enabled()
+    assert window.map_page.status.get_label() == "3 points · tap to add more"
+    osrm.gate.set()
+
+
+def test_no_way_along_roads_keeps_the_straight_lines(window, drawing,
+                                                     monkeypatch):
+    bar, osrm = drawing
+    toasts = []
+    monkeypatch.setattr(window, "toast", toasts.append)
+    osrm.reply = 400, b'{"code": "NoRoute"}'
+    _follow(bar, "car")
+    assert toasts == ["Found no way along roads between these points"]
+    assert bar.path() == bar.points and bar.save.get_sensitive()
+
+
+def test_a_late_route_does_not_touch_the_map(window, drawing, monkeypatch):
+    """Points added or drawing cancelled while the service answers."""
+    from phosh_toolkit import tasks
+    bar, osrm = drawing
+    page = window.map_page
+    answers = []
+    monkeypatch.setattr(tasks, "run",
+                        lambda _fn, done, *_args: answers.append(done))
+    from mirage.routing import Route
+    route = Route(((1.0, 1.0), (2.0, 2.0)), 1.0)
+    bar.follow_roads("car")
+    page.map.emit("picked", 52.03, 13.0)
+    answers.pop()(route, None)
+    assert bar.route is None and len(bar.points) == 4
+    bar.follow_roads("car")
+    page.stop_drawing()
+    answers.pop()(route, None)
+    assert page.mode == "point" and not page.map.path.get_nodes()
 
 
 def test_realism_preferences_reach_new_playbacks(app, window):

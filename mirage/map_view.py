@@ -9,7 +9,7 @@ import gi
 gi.require_version("Shumate", "1.0")
 from gi.repository import Adw, Gdk, GObject, Gtk, Shumate  # noqa: E402
 
-from mirage import REPO_URL, VERSION  # noqa: E402
+from mirage import USER_AGENT  # noqa: E402
 
 # A tap moves less than this; more is a drag of the map.
 TAP_SLOP_PX = 10
@@ -26,7 +26,7 @@ class MapView(Gtk.Box):
     def __init__(self):
         super().__init__(vexpand=True, hexpand=True)
         # The OSM tile usage policy asks for an identifying User-Agent.
-        Shumate.set_user_agent(f"Mirage/{VERSION} (+{REPO_URL})")
+        Shumate.set_user_agent(USER_AGENT)
         registry = Shumate.MapSourceRegistry.new_with_defaults()
         self.simple = Shumate.SimpleMap(
             hexpand=True, vexpand=True,

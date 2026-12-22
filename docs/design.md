@@ -37,7 +37,7 @@ violet `#6741d9` (from Vestigia's design notes, 2026-11-16).
 | Saved places | Pushed page; tap to go there, delete with Undo | Same |
 | Tracks | Pushed page: Import Track File… (GPX or NMEA log), Draw a Route, saved tracks (length, duration); tap to select, delete with Undo | Same |
 | Map with a track | The track as an accent line, fitted; the playback bar replaces the point bar: name and Close, progress (seek) with time, speed drop-down, Loop toggle, a wide Play/Pause/Resume button, Stop | Same, clamped to 600 px |
-| Drawing a route | Taps add points to the line; bar with Remove Last Point, Cancel, Save Route | Same |
+| Drawing a route | Taps add points to the line; bar with Remove Last Point and Follow Roads over Cancel and Save Route. Follow Roads is a menu (By Car, By Bike, On Foot; Straight Lines; Fix the Map…), its first section titled "Points go to FOSSGIS", the last "OpenStreetMap Data"; the status line then says length, way of travelling and attribution | Same, clamped to 600 px |
 | Coordinates, place name | `AdwAlertDialog` with one entry, the button enabled only for valid input | Same |
 
 Header bar: Saved Places and Tracks (start), main menu with Host Setup (end).
@@ -49,6 +49,15 @@ phosh-toolkit's `docs/adaptive-libadwaita.md`), 48 px high through the
 `.mirage-bar-button` class in `style.css` like the icon buttons beside
 them. Secondary text uses `dimmed`; single-sentence texts end without a
 period (page composition P8 of phosh-toolkit's `docs/design.md`).
+
+Two limits at 360 px, found with GTK 4.14 and libadwaita 1.5
+(2026-12-22): a menu wider than the screen closes at once, so section
+titles stay short (`tests/test_ui.py` checks Follow Roads; the same
+menu measured 296 px here and 343 px on CI's Ubuntu 24.04 fonts, so
+leave room: bold section titles of about 20 characters); and
+`AdwToolbarView` measures the bottom bar without its width, so a status
+line that wraps cuts the bar off at the bottom. Break such a text with a
+line break or keep it short.
 
 # Map markers
 
