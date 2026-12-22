@@ -9,6 +9,9 @@ sources:
   - id: accents
     resource: ../../phosh-toolkit/docs/decisions/app-accent-colours.md
     title: phosh-toolkit decision "One accent colour per app"
+  - id: toolbarview
+    resource: https://github.com/GNOME/libadwaita/blob/1.7.0/src/adw-toolbar-view.c
+    title: libadwaita, adw-toolbar-view.c at 1.5.0, 1.6.0, 1.7.0 and 1.9.2 (read 2026-12-22)
 ---
 
 Mirage follows the toolkit's [visual design](../../phosh-toolkit/docs/design.md)
@@ -57,14 +60,21 @@ phosh-toolkit's `docs/adaptive-libadwaita.md`), 48 px high through the
 them. Secondary text uses `dimmed`; single-sentence texts end without a
 period (page composition P8 of phosh-toolkit's `docs/design.md`).
 
-Two limits at 360 px, found with GTK 4.14 and libadwaita 1.5
+A limit at 360 px, found with GTK 4.14 and libadwaita 1.5
 (2026-12-22): a menu wider than the screen closes at once, so section
 titles stay short (`tests/test_ui.py` checks Follow Roads; the same
 menu measured 296 px here and 343 px on CI's Ubuntu 24.04 fonts, so
-leave room: bold section titles of about 20 characters); and
-`AdwToolbarView` measures the bottom bar without its width, so a status
-line that wraps cuts the bar off at the bottom. Break such a text with a
-line break or keep it short.
+leave room: bold section titles of about 20 characters).
+
+The status line may wrap. `AdwToolbarView` of libadwaita 1.5 and 1.6
+allocates its bottom bar the height it has without a width limit
+(`adw_toolbar_view_size_allocate` measures with -1), which cut the
+buttons off under a wrapped line (issue #58); from 1.7 on it passes the
+width[^toolbarview]. `mirage/bottom_bar.py` makes up for it on the older
+hosts (Ubuntu 24.04, CI) and does nothing on newer ones such as the
+Flatpak's GNOME 51 runtime. A bottom bar goes through its
+`bottom_bar()`. Not checked on the runtime or the phone, only in
+libadwaita's source.
 
 # Map markers
 

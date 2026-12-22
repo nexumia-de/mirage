@@ -175,8 +175,7 @@ class DrawBar(Gtk.Box):
             return "Looking for the way along roads…"
         if self.route is not None:
             words = {name: text for name, text, _ in routing.PROFILES}
-            # Two short lines: AdwToolbarView gives a wrapped line no
-            # height and would cut the bar off (docs/design.md).
+            # The attribution on a line of its own (docs/design.md).
             return (f"{self.route.distance / 1000:.1f} km along roads "
                     f"{words[self.profile]}\n{routing.ATTRIBUTION}")
         text = f"{count} point{'s' if count != 1 else ''}"
