@@ -12,10 +12,21 @@
       on a map, or a GPX track driven at the speed you set, to test maps
       and turn-by-turn navigation without leaving your desk.
     </p>
+    <p>What it does:</p>
+    <ul>
+      <li>Simulate a place you pick on the map, search for by name or address, or enter as coordinates, and save places for later</li>
+      <li>Play GPX tracks and recorded NMEA logs in real time or at a set speed, with pause, seek and loop</li>
+      <li>Draw a route on the map, in straight lines or along roads, and play it like a track</li>
+      <li>Add position noise or a stretch without signal, like a tunnel, to a track</li>
+      <li>Serve apps that read gpsd as well as those that use the system's location service</li>
+      <li>Start and stop a simulation from the command line for scripted tests</li>
+    </ul>
     <p>
-      This first version is only the empty app; the simulation comes
-      next. Feeding the system's location service needs a one-time setup
-      on the device, which the app will explain.
+      The system's location service needs a one-time setup before it
+      takes positions from the app: Host Setup in the main menu saves a
+      file that you run once in a terminal with administrator rights,
+      and another one that undoes it. While a simulation runs, a
+      notification says so and offers to stop it.
     </p>
   </description>
   <developer id="de.nexumia">
