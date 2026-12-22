@@ -4,7 +4,7 @@ import math
 
 import pytest
 
-from mirage import gpx
+from mirage import gpx, nmea
 from mirage.playback import Playback, Realism, bearing, distance
 
 GPX = """<?xml version="1.0"?>
@@ -13,7 +13,6 @@ GPX = """<?xml version="1.0"?>
   <trk><name>Drive</name><trkseg>
     <trkpt lat="52.0" lon="13.0"><ele>30</ele><time>2026-12-04T10:00:00Z</time></trkpt>
     <trkpt lat="52.001" lon="13.0"><ele>40</ele><time>2026-12-04T10:00:10Z</time></trkpt>
-  </trkseg><trkseg>
     <trkpt lat="52.001" lon="13.001"><time>2026-12-04T10:00:20Z</time></trkpt>
   </trkseg></trk>
   <rte><rtept lat="1" lon="2"/><rtept lat="1" lon="3"/></rte>
@@ -113,6 +112,82 @@ def test_signal_loss_stretch_sends_nothing():
     assert playback.advance(2) is not None
     assert playback.advance(4) is None        # at 30 %
     assert playback.advance(5) is not None    # at 55 %
+
+
+# 1 fix a second going north, 30 s and 300 m in a tunnel, 2 more fixes.
+TUNNEL = gpx.Track("Tunnel", [
+    gpx.Point(52.0, 13.0, time=1000.2, hdop=0.9),
+    gpx.Point(52.0001, 13.0, time=1001.2, hdop=8.0),
+    gpx.Point(52.0028, 13.0, time=1031.2, hdop=15.0, after_loss=True),
+    gpx.Point(52.0028, 13.0001, time=1032.2)])
+
+
+def test_segments_are_signal_losses_and_survive_saving():
+    split = GPX.replace('<trkpt lat="52.001" lon="13.001">',
+                        '</trkseg><trkseg/><trkseg>'
+                        '<trkpt lat="52.001" lon="13.001">')
+    drive = gpx.parse(split).tracks[0]
+    assert [p.after_loss for p in drive.points] == [False, False, True]
+    assert not any(p.after_loss for p in track().points)
+    saved = gpx.write(TUNNEL)
+    assert saved.count("<trkseg>") == 2
+    again = gpx.parse(saved).tracks[0]
+    assert again.points == TUNNEL.points and again.timed
+
+
+@pytest.mark.parametrize("text, hdop", [
+    ("1.25", 1.25), ("0", None), ("nan", None), ("good", None), ("", None)])
+def test_hdop_of_a_point(text, hdop):
+    data = GPX.replace("<ele>30</ele>", f"<hdop>{text}</hdop>")
+    assert gpx.parse(data).tracks[0].points[0].hdop == hdop
+
+
+def test_recorded_loss_sends_nothing_between_its_two_fixes():
+    playback = Playback(TUNNEL)
+    fixes = [playback.fix()] + [playback.advance(1) for _ in range(32)]
+    assert [i for i, fix in enumerate(fixes) if fix is not None] == [
+        0, 1, 31, 32]
+    # The fixes at the ends keep the speed and heading outside it.
+    assert fixes[1].latitude == pytest.approx(52.0001)
+    assert fixes[1].speed == pytest.approx(11.1, abs=0.1)
+    assert fixes[31].latitude == pytest.approx(52.0028)
+    assert fixes[31].heading == pytest.approx(90, abs=0.1)
+
+
+def test_recorded_loss_at_a_set_speed_is_its_stretch_of_road():
+    playback = Playback(TUNNEL, speed=10)
+    playback.seek(5 / playback.length)
+    assert playback.fix() is not None
+    playback.seek(100 / playback.length)
+    assert playback.in_recorded_loss() and playback.fix() is None
+    playback.seek(315 / playback.length)
+    assert playback.fix() is not None
+
+
+def test_a_loss_on_the_first_or_last_stretch_keeps_both_ends():
+    lost = gpx.Track("Lost", [gpx.Point(52.0, 13.0, time=0),
+                              gpx.Point(52.1, 13.0, time=9, after_loss=True)])
+    playback = Playback(lost)
+    assert playback.fix().latitude == 52.0
+    assert playback.advance(5) is None
+    assert playback.advance(4).latitude == pytest.approx(52.1)
+    assert playback.finished
+
+
+def test_recorded_accuracy_or_the_chosen_one():
+    playback = Playback(TUNNEL, accuracy=3)
+    accuracies = [playback.fix().accuracy]
+    for seconds in (1, 30, 1):
+        accuracies.append(playback.advance(seconds).accuracy)
+    # HDOP 0.9, 8 and 15 in GeoClue's steps; the last point has none.
+    assert accuracies == [1, 50, 100, 3]
+    assert nmea.accuracy(99.9) == 300
+
+
+def test_recorded_signal_can_be_switched_off():
+    playback = Playback(TUNNEL, accuracy=3, realism=Realism(recorded=False))
+    fixes = [playback.advance(1) for _ in range(32)]
+    assert {fix.accuracy for fix in fixes} == {3}
 
 
 def test_noise_is_reproducible_and_about_its_size():

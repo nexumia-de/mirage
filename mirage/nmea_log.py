@@ -1,14 +1,25 @@
 """Reader of NMEA 0183 logs (`.nmea` recordings of real drives): the
 positions of GGA and RMC sentences with a fix, at the times they were
-recorded, as one timed track. Details in docs/nmea-logs.md. No GTK."""
+recorded, as one timed track with the HDOP of each fix and the
+stretches without one. Details in docs/nmea-logs.md. No GTK."""
 import functools
 import math
 import re
+import statistics
+from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 
 from mirage.gpx import Gpx, Point, Track
 
 DAY = 86400
+# A stretch between two fixes in which the receiver reported "no fix" is
+# a signal loss if it is longer than this many usual intervals; one in
+# which the log is silent only if it is also this many seconds long
+# (a few lost lines, or a logger that records rarely, are none).
+LOSS_INTERVALS = 1.5
+SILENT_INTERVALS, SILENT_SECONDS = 5, 10
+# The usual interval of a log that has no two fixes in a row.
+DEFAULT_INTERVAL = 1
 # A sentence anywhere in a line: loggers often put a time stamp first.
 # `$` (or `!`), talker and type, fields, an optional `*` checksum.
 _SENTENCE = re.compile(r"[$!]([A-Z]{2}(GGA|RMC)),([^*$!\r\n]*)(\*([0-9A-Fa-f]{2}))?")
@@ -17,6 +28,26 @@ _TIME = re.compile(r"\d{6}(\.\d+)?")
 
 class NmeaLogError(ValueError):
     pass
+
+
+@dataclass
+class _Epoch:
+    """A recorded second with a fix; None for what no sentence of it
+    said. `no_fix`: the receiver reported no fix since the one before."""
+    seconds: float                  # of the day
+    date: float | None
+    latitude: float
+    longitude: float
+    altitude: float | None
+    hdop: float | None
+    no_fix: bool = False
+
+    def merge(self, other):
+        """Adds what another sentence of the same second says."""
+        self.date = self.date if other.date is None else other.date
+        if other.altitude is not None:
+            self.altitude = other.altitude
+        self.hdop = self.hdop if other.hdop is None else other.hdop
 
 
 def looks_like(data):
@@ -76,35 +107,43 @@ def _float(text):
     return value if math.isfinite(value) else None
 
 
+def _says_no_fix(kind, fields):
+    if kind == "GGA":
+        return len(fields) >= 9 and fields[5] in ("", "0")
+    return len(fields) >= 9 and fields[1] == "V"
+
+
 def _read(kind, fields):
-    """(seconds of day, date or None, latitude, longitude, altitude or
-    None) of a sentence with a fix, else None."""
+    """The _Epoch of a sentence with a fix, else None."""
     if kind == "GGA":
         # time, lat, N/S, lon, E/W, quality, satellites, HDOP, altitude, M
         if len(fields) < 9 or fields[5] in ("", "0"):
             return None
-        date, altitude = None, _float(fields[8])
+        date, altitude, hdop = None, _float(fields[8]), _float(fields[7])
         time, lat, ns, lon, ew = fields[0:5]
     else:
         # time, status, lat, N/S, lon, E/W, knots, course, date
         if len(fields) < 9 or fields[1] != "A":
             return None
-        date, altitude = _date(fields[8]), None
+        date, altitude, hdop = _date(fields[8]), None, None
         time, lat, ns, lon, ew = fields[0], *fields[2:6]
     seconds = _seconds_of_day(time)
     latitude = _angle(lat, ns, 2, 90)
     longitude = _angle(lon, ew, 3, 180)
     if seconds is None or latitude is None or longitude is None:
         return None
-    return seconds, date, latitude, longitude, altitude
+    if hdop is not None and hdop <= 0:
+        hdop = None
+    return _Epoch(seconds, date, latitude, longitude, altitude, hdop)
 
 
 def _epochs(text):
-    """The fixes, one per recorded second (GGA and RMC of the same time
-    merged): [seconds of day, date, latitude, longitude, altitude].
-    When the log has checksums, a sentence without one is cut off (the
-    last line of a logger that lost power) and skipped."""
+    """The fixes as _Epochs, one per recorded second (GGA and RMC of the
+    same time merged). When the log has checksums, a sentence without
+    one is cut off (the last line of a logger that lost power) and
+    skipped."""
     epochs = []
+    no_fix = set()      # the times (None: without one) since the last fix
     matches = [match.groups() for match in _SENTENCE.finditer(text)]
     checked = any(given is not None for *_, given in matches)
     for body, kind, fields, _, given in matches:
@@ -112,16 +151,20 @@ def _epochs(text):
             continue
         if not _checksum_ok(f"{body},{fields}", given):
             continue
-        read = _read(kind, fields.split(","))
-        if read is None:
-            continue
-        seconds, date, latitude, longitude, altitude = read
-        last = epochs[-1] if epochs else None
-        if last is not None and last[0] == seconds:
-            last[1] = last[1] if date is None else date
-            last[4] = last[4] if altitude is None else altitude
+        values = fields.split(",")
+        epoch = _read(kind, values)
+        if epoch is None:
+            if _says_no_fix(kind, values):
+                no_fix.add(_seconds_of_day(values[0]))
+        elif epochs and epochs[-1].seconds == epoch.seconds:
+            epochs[-1].merge(epoch)
         else:
-            epochs.append([seconds, date, latitude, longitude, altitude])
+            # Some receivers send status V beside a valid GGA: a second
+            # with a fix has one, whatever its other sentence says.
+            fixed = {epoch.seconds, epochs[-1].seconds if epochs else None}
+            epoch.no_fix = bool(no_fix - fixed)
+            no_fix = set()
+            epochs.append(epoch)
     return epochs
 
 
@@ -140,16 +183,33 @@ def _times(epochs):
     if not epochs:
         return []
     times = [None] * len(epochs)
-    start = next((i for i, e in enumerate(epochs) if e[1] is not None), 0)
-    seconds, date = epochs[start][0:2]
+    start = next((i for i, e in enumerate(epochs) if e.date is not None), 0)
+    seconds, date = epochs[start].seconds, epochs[start].date
     times[start] = (_date("010100") if date is None else date) + seconds
     for index in range(start + 1, len(epochs)):
-        seconds, date = epochs[index][0:2]
+        seconds, date = epochs[index].seconds, epochs[index].date
         times[index] = (seconds + date if date is not None
                         else _near(seconds, times[index - 1]))
     for index in range(start - 1, -1, -1):
-        times[index] = _near(epochs[index][0], times[index + 1])
+        times[index] = _near(epochs[index].seconds, times[index + 1])
     return times
+
+
+def _mark_losses(points, no_fix):
+    """`points` with `after_loss` set where the recording lost its
+    signal. `no_fix`: for each point, whether the receiver reported no
+    fix since the point before."""
+    intervals = [b.time - a.time for a, b in zip(points, points[1:])]
+    # Without the losses: in poor reception they are the majority.
+    steady = [interval for interval, reported in zip(intervals, no_fix[1:])
+              if not reported]
+    usual = statistics.median_low(steady) if steady else DEFAULT_INTERVAL
+    result = points[:1]
+    for point, interval, reported in zip(points[1:], intervals, no_fix[1:]):
+        limit = (LOSS_INTERVALS * usual if reported
+                 else max(SILENT_INTERVALS * usual, SILENT_SECONDS))
+        result.append(replace(point, after_loss=interval > limit))
+    return result
 
 
 def parse(data, name="Track"):
@@ -160,16 +220,19 @@ def parse(data, name="Track"):
     epochs = _epochs(data)
     times = _times(epochs)
     points, last = [], None
+    no_fix, reported = [], False
     for index, (epoch, time) in enumerate(zip(epochs, times)):
+        reported = reported or epoch.no_fix
         if last is not None and time <= last:
             continue            # a repeated or earlier second
         after = times[index + 1:index + 3]
         if (len(after) == 2 and max(after) < time
                 and (last is None or after[0] > last)):
             continue            # a wrong time: the next two are before it
-        _, _, latitude, longitude, altitude = epoch
-        points.append(Point(latitude, longitude, altitude, time))
-        last = time
+        points.append(Point(epoch.latitude, epoch.longitude,
+                            epoch.altitude, time, epoch.hdop))
+        no_fix.append(reported)
+        last, reported = time, False
     if len(points) < 2:
         raise NmeaLogError("The file has no NMEA positions with a fix")
-    return Gpx(tracks=[Track(name, points)])
+    return Gpx(tracks=[Track(name, _mark_losses(points, no_fix))])

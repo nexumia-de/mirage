@@ -131,7 +131,8 @@ class PlaybackBar(Gtk.Box):
         playback = pb.Playback(
             self.track, speed=speed, multiplier=multiplier,
             loop=self.loop.get_active(),
-            realism=pb.realism(settings.noise, settings.tunnel))
+            realism=pb.realism(settings.noise, settings.tunnel,
+                               settings.recorded))
         playback.seek(self.scale.get_value())
         return playback
 
@@ -219,8 +220,10 @@ class PlaybackBar(Gtk.Box):
             return f"{pb.clock(current.duration / current.multiplier)} · " \
                    f"{current.length / 1000:.1f} km · not simulated" \
                    + self.page.open_apps_note()
-        if current.in_signal_loss():
+        if current.in_tunnel():
             return "Signal lost (tunnel) · apps receive no position"
+        if current.in_recorded_loss():
+            return "Signal lost (as recorded) · apps receive no position"
         if current.finished:
             return "End of the track · standing still"
         fix = self.simulation.last_fix

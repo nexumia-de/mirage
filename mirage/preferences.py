@@ -1,6 +1,6 @@
 """Preferences: the accuracy apps are told, the gpsd port for apps
-that read gpsd, noise and signal loss for tracks, and the style
-(Follow System, Light, Dark)."""
+that read gpsd, noise, signal loss and the recorded signal for tracks,
+and the style (Follow System, Light, Dark)."""
 from gi.repository import Adw, Gtk
 from phosh_toolkit.style import style_row
 
@@ -38,8 +38,11 @@ class PreferencesDialog(Adw.PreferencesDialog):
 
         tracks = Adw.PreferencesGroup(
             title="Tracks",
+            # Without a precise fix GeoClue takes other sources after 30 s.
             description="To test how apps handle an imprecise or lost "
-                        "position")
+                        "position. After a while they may get your real "
+                        "one, unless Host Setup turns Wi-Fi and cell "
+                        "positions off.")
         self.noise_row = Adw.ComboRow(
             title="Position Noise",
             subtitle="Random offset of each position",
@@ -56,6 +59,13 @@ class PreferencesDialog(Adw.PreferencesDialog):
                      "a tunnel", active=window.settings.tunnel)
         self.tunnel_row.connect("notify::active", self._on_tunnel)
         tracks.add(self.tunnel_row)
+        self.recorded_row = Adw.SwitchRow(
+            title="Recorded Signal",
+            subtitle="Signal loss and accuracy as in the recording, if "
+                     "it has them",
+            active=window.settings.recorded)
+        self.recorded_row.connect("notify::active", self._on_recorded)
+        tracks.add(self.recorded_row)
         page.add(tracks)
 
         appearance = Adw.PreferencesGroup(title="Appearance")
@@ -91,6 +101,10 @@ class PreferencesDialog(Adw.PreferencesDialog):
 
     def _on_tunnel(self, row, _pspec):
         self.window.settings.tunnel = row.get_active()
+        self.window.save_settings()
+
+    def _on_recorded(self, row, _pspec):
+        self.window.settings.recorded = row.get_active()
         self.window.save_settings()
 
     def _on_style(self, style):

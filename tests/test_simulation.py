@@ -122,6 +122,28 @@ def test_feeder_sends_nothing_while_signal_is_lost(tmp_path):
     assert data.count(b"$GPGGA") == 1
 
 
+def test_an_app_that_connects_during_a_signal_loss_gets_nothing(simulation):
+    """Not the position the track started at."""
+    from mirage import gpx
+    from mirage.playback import Playback
+    track = gpx.Track("Tunnel", [
+        gpx.Point(52.0, 13.0, time=0), gpx.Point(52.001, 13.0, time=1),
+        gpx.Point(52.1, 13.0, time=600, after_loss=True)])
+    simulation.feeder.interval_ms = 20
+    playback = Playback(track, multiplier=100)
+    simulation.play(playback)
+    spin(playback.in_recorded_loss)
+    spin(lambda: simulation.last_fix is None)
+    client = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    client.connect(simulation.feeder.path)
+    client.setblocking(False)
+    spin(lambda: simulation.readers == 1)
+    assert simulation.feeder.fed_readers == 0
+    with pytest.raises(BlockingIOError):
+        client.recv(4096)
+    client.close()
+
+
 def test_stop_keeps_the_socket_for_apps_that_stay_open(simulation):
     simulation.start(52.5, 13.4)
     client = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)

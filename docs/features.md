@@ -42,7 +42,9 @@ Each line is a GitHub issue; the [roadmap](roadmap.md) has the goals.
 - Draw a route on the map by tapping points: straight segments, or
   along roads on request ([routes along roads](routing.md)).
 - Realism options: position noise, accuracy, signal loss for a stretch
-  (tunnel), to test rerouting and lost-fix handling.
+  (tunnel), to test rerouting and lost-fix handling; signal loss and
+  accuracy of a recording as recorded
+  ([recorded signal](recorded-signal.md)).
 - Saved tracks library.
 - Command line control (`mirage --play track.gpx --speed 50`) for
   scripted tests.

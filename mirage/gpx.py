@@ -1,6 +1,8 @@
 """GPX 1.0/1.1 reader: tracks (`trk`), routes (`rte`) and waypoints
 (`wpt`). Times are kept where the file has them; tracks without times
-are played at a set speed. No GTK."""
+are played at a set speed. A track keeps where the recording lost its
+signal (a new `trkseg`) and the HDOP of each point. No GTK."""
+import math
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -12,6 +14,9 @@ class Point:
     longitude: float
     elevation: float | None = None
     time: float | None = None       # seconds since the epoch
+    hdop: float | None = None       # as recorded
+    # The recording had no signal between the point before and this one.
+    after_loss: bool = False
 
 
 @dataclass
@@ -65,7 +70,15 @@ def _time(text):
     return value.timestamp()
 
 
-def _point(element):
+def _hdop(text):
+    try:
+        value = float(text or "")
+    except ValueError:
+        return None
+    return value if math.isfinite(value) and value > 0 else None
+
+
+def _point(element, after_loss=False):
     try:
         latitude = float(element.get("lat"))
         longitude = float(element.get("lon"))
@@ -78,7 +91,19 @@ def _point(element):
         elevation = None if elevation is None else float(elevation)
     except ValueError:
         elevation = None
-    return Point(latitude, longitude, elevation, _time(_text(element, "time")))
+    return Point(latitude, longitude, elevation, _time(_text(element, "time")),
+                 _hdop(_text(element, "hdop")), after_loss)
+
+
+def _track_points(trk):
+    """The points of all segments. GPX 1.1 starts a new `trkseg` where
+    the receiver lost its signal, so the first point of each segment
+    after the first is `after_loss`."""
+    points = []
+    for seg in _children(trk, "trkseg"):
+        for index, trkpt in enumerate(_children(seg, "trkpt")):
+            points.append(_point(trkpt, index == 0 and bool(points)))
+    return points
 
 
 def parse(data, default_name="Track"):
@@ -91,8 +116,7 @@ def parse(data, default_name="Track"):
         raise GpxError("Not a GPX file")
     gpx = Gpx()
     for index, trk in enumerate(_children(root, "trk"), 1):
-        points = [_point(p) for seg in _children(trk, "trkseg")
-                  for p in _children(seg, "trkpt")]
+        points = _track_points(trk)
         name = _text(trk, "name") or f"{default_name} {index}"
         if len(points) >= 2:
             gpx.tracks.append(Track(name, points))
@@ -116,7 +140,9 @@ def write(track):
     trk = ET.SubElement(gpx, "trk")
     ET.SubElement(trk, "name").text = track.name
     seg = ET.SubElement(trk, "trkseg")
-    for point in track.points:
+    for index, point in enumerate(track.points):
+        if point.after_loss and index > 0:
+            seg = ET.SubElement(trk, "trkseg")
         pt = ET.SubElement(seg, "trkpt", lat=f"{point.latitude:.7f}",
                            lon=f"{point.longitude:.7f}")
         if point.elevation is not None:
@@ -124,4 +150,6 @@ def write(track):
         if point.time is not None:
             ET.SubElement(pt, "time").text = datetime.fromtimestamp(
                 point.time, timezone.utc).isoformat().replace("+00:00", "Z")
+        if point.hdop is not None:      # after `time` in the GPX schema
+            ET.SubElement(pt, "hdop").text = f"{point.hdop:.2f}"
     return ET.tostring(gpx, encoding="unicode", xml_declaration=True)
