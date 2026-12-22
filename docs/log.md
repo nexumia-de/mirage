@@ -1,6 +1,7 @@
 # Directory Update Log
 
 ## 2026-12-22
+* **Update**: the toolkit pin (manifest, submodule `toolkit/`, reusable workflows, pre-commit hooks) is `v0.15.0` (`8ce45ad`, was `v0.14.0`), pull request #57: the Flatpak build cache is keyed on the resolved manifest (toolkit #134); the other changes (downloads, image cache, connection form) are in modules Mirage does not use. No call changed.
 * **Update**: Second review of #43: opening Preferences tries the gpsd port again, so "in use" goes away once the other gpsd has stopped (before, only the switch or the next Start did); a test opens a settings file saved before the gpsd switch. [gpsd emulation](gpsd.md).
 
 ## 2026-12-17
