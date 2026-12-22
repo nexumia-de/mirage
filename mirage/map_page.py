@@ -7,6 +7,7 @@ import logging
 from gi.repository import Adw, GLib, Gtk
 
 from mirage import NAME, coordinates, host_setup
+from mirage.bottom_bar import bottom_bar
 from mirage.draw_bar import DrawBar
 from mirage.map_search import search_button
 from mirage.map_view import POINT_ZOOM, MapView
@@ -89,7 +90,7 @@ class MapPage(Adw.NavigationPage):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         box.append(self.status)
         box.append(self.bars)
-        return Adw.Clamp(maximum_size=600, child=box)
+        return bottom_bar(Adw.Clamp(maximum_size=600, child=box))
 
     def _point_bar(self):
         self.start = Gtk.Button(css_classes=["suggested-action", "mirage-bar-button"],

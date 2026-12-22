@@ -1,6 +1,7 @@
 # Directory Update Log
 
 ## 2026-12-22
+* **Fix**: issue #58: a wrapped status line no longer cuts off the bottom bar on hosts with libadwaita before 1.7 (`mirage/bottom_bar.py`, test in `tests/test_ui.py`). The cause is narrower than recorded: 1.5 and 1.6 allocate the bar without its width, 1.7 and newer (so the Flatpak's runtime) pass it. [Visual design](design.md).
 * **Fix**: Second review of #60: a position set with centring (search, saved place, entered coordinates) saves the zoom the map then shows, not the one before, so the next start shows the place; AGENTS.md names the place search as the second exception to "no upload"; the switch file test runs without a display (`tests/test_geocoder.py`); the manifest names `raw.githubusercontent.com`. [Place search](place-search.md).
 * **Update**: the toolkit pin (manifest, submodule `toolkit/`, reusable workflows, pre-commit hooks) is `v0.16.0` (`a8bda56`, was `v0.15.0`), in #60: it adds `services`, `geocode` and `place_search` (toolkit #146), which the place search needs; the reusable update check now publishes its pull request in a separate job with the same caller permissions. No other call changed.
 * **Update**: Review of #60: the README's privacy section says the switch file is read again an hour after a failed try, not only once a day (`Switch._is_due` in the toolkit).

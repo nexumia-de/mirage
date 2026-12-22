@@ -15,6 +15,7 @@ pythondir = python.get_install_dir()
 python.install_sources(
   'mirage/__init__.py',
   'mirage/__main__.py',
+  'mirage/bottom_bar.py',
   'mirage/cli.py',
   'mirage/coordinates.py',
   'mirage/demo.py',

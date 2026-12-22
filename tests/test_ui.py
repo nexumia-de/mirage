@@ -97,6 +97,49 @@ def test_stop_tells_that_open_apps_keep_the_last_position(app, window):
     client.close()
 
 
+def settle(condition, seconds=3):
+    """Runs the main loop until `condition` holds (layout needs frames)."""
+    ctx = GLib.MainContext.default()
+    deadline = GLib.get_monotonic_time() + seconds * 1_000_000
+    while not condition() and GLib.get_monotonic_time() < deadline:
+        if not ctx.iteration(False):
+            GLib.usleep(1000)
+    return condition()
+
+
+def test_a_wrapped_status_line_does_not_cut_off_the_bar(window, monkeypatch):
+    """#58: the buttons keep their height at 360 px under a long line,
+    also after the width changed and when the line gets longer still."""
+    from gi.repository import Gtk
+    page = window.map_page
+    bars, status = page.bars, page.status
+
+    def fits():
+        box = bars.get_parent()
+        needed = box.measure(Gtk.Orientation.VERTICAL, box.get_width())[0]
+        found, bounds = bars.compute_bounds(window)
+        return (box.get_height() >= needed and found
+                and bounds.get_y() + bounds.get_height() <= window.get_height())
+
+    def lines():
+        return status.get_layout().get_line_count()
+
+    note = (" · location apps that are open keep the last position"
+            " until you close them")
+    monkeypatch.setattr(page, "open_apps_note", lambda: note)
+    window.set_default_size(360, 720)
+    assert settle(lambda: 0 < window.get_width() <= 360)
+    page.set_point(52.51628, 13.37771)
+    assert settle(lambda: lines() > 1 and fits())
+    window.set_default_size(900, 720)
+    assert settle(lambda: window.get_width() > 600 and fits())
+    window.set_default_size(360, 720)
+    assert settle(lambda: window.get_width() <= 360 and lines() > 1 and fits())
+    before = lines()
+    status.set_label(status.get_label() + note * 2)
+    assert settle(lambda: lines() > before and fits())
+
+
 def test_start_without_socket_directory_shows_why(app, window, tmp_path):
     app.simulation.feeder.path = str(tmp_path / "missing" / "nmea.sock")
     window.map_page.set_point(1.0, 2.0)
