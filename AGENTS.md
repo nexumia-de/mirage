@@ -22,6 +22,8 @@ test maps and navigation apps.
 - Never leave a simulation running unnoticed: while Mirage feeds a
   position, a notification says so and offers Stop.
 - Location data is personal data: tracks stay on the device; no
-  analytics, no upload. The one exception: the points of a drawn route
-  go to the routing service when the user taps Follow Roads, and only
-  then ([routes along roads](docs/routing.md)).
+  analytics, no upload. Two exceptions, each only on the user's action:
+  the points of a drawn route go to the routing service when the user
+  taps Follow Roads ([routes along roads](docs/routing.md)), and the
+  text of a place search goes to Nominatim when the user presses Enter
+  ([place search](docs/place-search.md)).

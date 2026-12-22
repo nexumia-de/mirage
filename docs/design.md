@@ -38,7 +38,14 @@ violet `#6741d9` (from Vestigia's design notes, 2026-11-16).
 | Tracks | Pushed page: Import Track File… (GPX or NMEA log), Draw a Route, saved tracks (length, duration); tap to select, delete with Undo | Same |
 | Map with a track | The track as an accent line, fitted; the playback bar replaces the point bar: name and Close, progress (seek) with time, speed drop-down, Loop toggle, a wide Play/Pause/Resume button, Stop | Same, clamped to 600 px |
 | Drawing a route | Taps add points to the line; bar with Remove Last Point and Follow Roads over Cancel and Save Route. Follow Roads is a menu (By Car, By Bike, On Foot; Straight Lines; Fix the Map…), its first section titled "Points go to FOSSGIS", the last "OpenStreetMap Data"; the status line then says length, way of travelling and attribution | Same, clamped to 600 px |
+| Place search | Bottom sheet with the entry on top, results as a boxed list, attribution below them | Floating dialog, 420 px wide |
 | Coordinates, place name | `AdwAlertDialog` with one entry, the button enabled only for valid input | Same |
+
+Search Places floats over the lower right end of the map, above the
+attribution (`osd`, 48 px): within thumb reach, and there in every mode
+of the bottom bar, which has no room for a fourth button beside a wide
+Start. The search is the toolkit's dialog, a bottom sheet on the phone
+([place search](place-search.md)).
 
 Header bar: Saved Places and Tracks (start), main menu with Host Setup (end).
 Zoom by pinch or scroll; the zoom buttons are hidden because they would

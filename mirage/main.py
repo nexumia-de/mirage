@@ -31,6 +31,7 @@ class Application(Adw.Application):
                                ("stop-simulation", self._on_stop_simulation),
                                ("show-places", self._on_show("places")),
                                ("show-tracks", self._on_show("tracks")),
+                               ("show-search", self._on_show("search")),
                                ("quit", self._on_quit)):
             action = Gio.SimpleAction.new(name, None)
             action.connect("activate", callback)
@@ -47,6 +48,7 @@ class Application(Adw.Application):
         self.set_accels_for_action("app.preferences", ["<Control>comma"])
         self.set_accels_for_action("app.show-places", ["<Control>p"])
         self.set_accels_for_action("app.show-tracks", ["<Control>t"])
+        self.set_accels_for_action("win.search", ["<Control>f"])
 
     def do_startup(self):
         Adw.Application.do_startup(self)

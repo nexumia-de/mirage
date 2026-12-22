@@ -8,9 +8,11 @@ finish-args:
   - --socket=fallback-x11
   - --socket=wayland
   - --device=dri
-  # Map tiles from tile.openstreetmap.org; routes along roads from
-  # routing.openstreetmap.de when asked for (docs/routing.md); gpsd clients on the host
-  # reach port 2947 on the loopback (docs/gpsd.md).
+  # Map tiles from tile.openstreetmap.org; the place search from
+  # nominatim.openstreetmap.org and its switch file from
+  # raw.githubusercontent.com (docs/place-search.md); routes along roads
+  # from routing.openstreetmap.de when asked for (docs/routing.md); gpsd
+  # clients on the host reach port 2947 on the loopback (docs/gpsd.md).
   - --share=network
   # The NMEA socket GeoClue reads (docs/decisions/geoclue-nmea-socket.md);
   # the directory exists only after the one-time host setup.
@@ -41,8 +43,8 @@ modules:
     sources:
       - type: git
         url: https://github.com/nexumia-de/phosh-toolkit.git
-        tag: v0.15.0
-        commit: 8ce45addcb6f717e48f46230443a6bb15eadc98a
+        tag: v0.16.0
+        commit: a8bda56d744d54b09a170b1fc98e72a009ca3973
         x-checker-data:
           type: git
           tag-pattern: ^v([\d.]+)$

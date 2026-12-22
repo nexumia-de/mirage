@@ -14,56 +14,9 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, GLib  # noqa: E402
 
+from ui import iterate, new_window  # noqa: E402
+
 from mirage import NAME, REPO, SUPPORT_URL  # noqa: E402
-
-
-@pytest.fixture(scope="module")
-def app(tmp_path_factory):
-    """One application for all tests: a second one with the same id can't
-    register on the session bus. Its socket directory is private, so a
-    developer's real host setup is not asked to switch GeoClue."""
-    from mirage import host_setup
-    from mirage.main import Application
-    saved = host_setup.SOCKET_PATH
-    host_setup.SOCKET_PATH = str(tmp_path_factory.mktemp("sock") / "nmea.sock")
-    application = Application()
-    application.register(None)
-    # Any free port: a gpsd on the machine keeps 2947.
-    application.simulation.gpsd.port = 0
-    Adw.init()
-    yield application
-    host_setup.SOCKET_PATH = saved
-
-
-def iterate(times=20):
-    ctx = GLib.MainContext.default()
-    for _ in range(times):
-        while ctx.pending():
-            ctx.iteration(False)
-
-
-def new_window(app):
-    from mirage.window import Window
-    return Window(app, app.settings_store)
-
-
-@pytest.fixture
-def window(app, tmp_path, monkeypatch):
-    """A window whose simulation serves a socket in tmp_path and whose
-    host setup counts as done."""
-    from mirage import host_setup, settings
-    monkeypatch.setattr(host_setup, "SOCKET_DIR", str(tmp_path))
-    # The store of this test's private XDG directories.
-    app.settings_store = settings.Store()
-    app.simulation.feeder.path = str(tmp_path / "nmea.sock")
-    window = new_window(app)
-    # No location portal in CI; _on_reported stands in for it.
-    window.map_page.watch_reported = lambda: None
-    window.present()
-    iterate()
-    yield window
-    app.simulation.close()
-    window.destroy()
 
 
 def test_map_page_is_the_root(window):

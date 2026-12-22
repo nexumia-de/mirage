@@ -36,7 +36,11 @@ undoes it. Why it works this way: [docs/geoclue.md](docs/geoclue.md).
 ## Privacy
 
 Positions and saved places stay on the device. The map loads tiles
-from OpenStreetMap, which sees the area you look at. If you tap Follow
+from OpenStreetMap, which sees the area you look at. When you search for
+a place, the text you typed is sent to OpenStreetMap's search service
+(`nominatim.openstreetmap.org`). Right before a search, once a day (or
+an hour after a failed try), the app also reads a small file from this
+repository on GitHub that says which server to ask. If you tap Follow
 Roads while drawing a route, the points you tapped are sent to
 `routing.openstreetmap.de`, the routing server of the OpenStreetMap
 association FOSSGIS; without that tap they are not. Nothing else is

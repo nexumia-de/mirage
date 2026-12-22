@@ -1,0 +1,6 @@
+{
+  "nominatim": {
+    "url": "https://nominatim.openstreetmap.org/",
+    "off": false
+  }
+}
