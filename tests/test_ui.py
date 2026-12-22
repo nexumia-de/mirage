@@ -298,10 +298,26 @@ def test_gpsd_switch_is_saved(app):
     dialog.gpsd_row.set_active(True)
     assert app.settings_store.load().gpsd is True
     assert app.simulation.gpsd.serving
-    app.simulation.gpsd_error = "Address already in use"
+    window.destroy()
+
+
+def test_gpsd_port_in_use_until_it_is_free(app):
+    """Preferences says when a real gpsd holds the port, and takes the
+    port when opened after that gpsd has stopped."""
+    import socket
+
+    from mirage.preferences import PreferencesDialog
+    window = new_window(app)
+    simulation = app.simulation
+    simulation.gpsd.close()
+    with socket.create_server(("127.0.0.1", 0)) as other:
+        simulation.gpsd.port = other.getsockname()[1]
+        dialog = PreferencesDialog(window)
+        assert "in use" in dialog.gpsd_row.get_subtitle()
+        assert not simulation.gpsd.serving
     dialog = PreferencesDialog(window)
-    assert "in use" in dialog.gpsd_row.get_subtitle()
-    app.simulation.gpsd_error = None
+    assert "in use" not in dialog.gpsd_row.get_subtitle()
+    assert simulation.gpsd.serving and simulation.gpsd_error is None
     window.destroy()
 
 

@@ -74,7 +74,8 @@ At gpsd release-3.25 (`handle_request`)[^gpsd] and its dumps[^dump]:
 
 - A real gpsd that holds port 2947 (socket-activated, or started
   first) wins: Mirage serves no gpsd clients and Preferences says the
-  port is in use. Started after Mirage, gpsd cannot bind the port while
+  port is in use. Mirage tries again at the next Start or Play and
+  whenever Preferences opens. Started after Mirage, gpsd cannot bind the port while
   Mirage is open; this matches the GeoClue side, where the phone's GPS is
   not used while Mirage is open either.
 - Old protocol requests (single letters, gpsd 2) and device control

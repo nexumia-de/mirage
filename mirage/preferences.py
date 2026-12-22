@@ -29,6 +29,8 @@ class PreferencesDialog(Adw.PreferencesDialog):
         simulation.add(self.accuracy_row)
         self.gpsd_row = Adw.SwitchRow(title="Serve gpsd Clients",
                                       active=window.settings.gpsd)
+        # A gpsd that held the port may have stopped since.
+        window.simulation.open_gpsd()
         self._gpsd_subtitle()
         self.gpsd_row.connect("notify::active", self._on_gpsd)
         simulation.add(self.gpsd_row)

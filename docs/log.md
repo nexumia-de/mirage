@@ -1,5 +1,8 @@
 # Directory Update Log
 
+## 2026-12-22
+* **Update**: Second review of #43: opening Preferences tries the gpsd port again, so "in use" goes away once the other gpsd has stopped (before, only the switch or the next Start did); a test opens a settings file saved before the gpsd switch. [gpsd emulation](gpsd.md).
+
 ## 2026-12-17
 * **Update**: the toolkit pin (manifest, submodule `toolkit/`, reusable workflows, pre-commit hooks) is `v0.14.0` (`a74da69`, was `v0.10.0`), issue #46: results of `tasks.run` arrive even while slow frames keep redrawing (toolkit #100). No call changed.
 * **Fix**: [the NMEA socket](geoclue.md#the-nmea-socket-verified-in-the-source) (#42): Start and Play caught only `GLib.Error`, so an `OSError` from `Feeder.open()` (a stale socket of another user in `/var/lib/mirage`, `os.chmod` failing) did nothing visible. Both now show a toast; `host_setup.explain` turns an `OSError` into "Can't create the location socket: <reason>", and `Feeder.open` closes the service and removes the socket when `chmod` fails. Tests in `tests/test_ui.py`, `tests/test_feeder.py` and `tests/test_host_setup.py`.
