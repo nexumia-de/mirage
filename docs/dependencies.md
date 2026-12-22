@@ -6,11 +6,11 @@ tags: [dependencies, licensing, flatpak]
 generated: { by: claude-code/2.1.333, at: 2026-12-01T07:30:00Z }
 sources:
   - id: toolkit
-    resource: https://github.com/nexumia-de/phosh-toolkit/tree/v0.14.0
-    title: phosh-toolkit v0.14.0 (LICENSE)
+    resource: https://github.com/nexumia-de/phosh-toolkit/tree/v0.15.0
+    title: phosh-toolkit v0.15.0 (LICENSE)
   - id: shumate
-    resource: https://github.com/nexumia-de/phosh-toolkit/blob/v0.14.0/flatpak/libshumate.yml
-    title: phosh-toolkit v0.14.0 flatpak/libshumate.yml (licences named there)
+    resource: https://github.com/nexumia-de/phosh-toolkit/blob/v0.15.0/flatpak/libshumate.yml
+    title: phosh-toolkit v0.15.0 flatpak/libshumate.yml (licences named there)
 ---
 
 # Rules
@@ -24,8 +24,8 @@ installs no licence files.
 
 | Module | Version | Licence | Licence files | Updates |
 |---|---|---|---|---|
-| `phosh-toolkit` | 0.14.0 (`a74da69`) | GPL-3.0-or-later[^toolkit] | `LICENSE` → `/app/share/licenses/<app id>/phosh-toolkit/` | update check (git tags) |
-| `libshumate` | 1.7.0 (from `toolkit/flatpak/libshumate.yml` at v0.14.0) | LGPL-2.1-or-later[^shumate] | `COPYING` → `/app/share/licenses/<app id>/libshumate/` | toolkit's update check |
+| `phosh-toolkit` | 0.15.0 (`8ce45ad`) | GPL-3.0-or-later[^toolkit] | `LICENSE` → `/app/share/licenses/<app id>/phosh-toolkit/` | update check (git tags) |
+| `libshumate` | 1.7.0 (from `toolkit/flatpak/libshumate.yml` at v0.15.0) | LGPL-2.1-or-later[^shumate] | `COPYING` → `/app/share/licenses/<app id>/libshumate/` | toolkit's update check |
 | `protobuf-c` | 1.5.2 (nested in libshumate) | BSD-2-Clause[^shumate] | `LICENSE` → `/app/share/licenses/<app id>/protobuf-c/` | toolkit's update check |
 | `mirage` | this repository | AGPL-3.0-or-later | installed by the Flatpak workflow | – |
 
