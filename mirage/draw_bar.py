@@ -75,9 +75,9 @@ class DrawBar(Gtk.Box):
         about = Gio.Menu()
         about.append("Fix the Map…", "draw.fix-the-map")
         menu = Gio.Menu()
-        menu.append_section("Sends the points to FOSSGIS", ways)
+        menu.append_section("Points go to FOSSGIS", ways)
         menu.append_section(None, straight)
-        menu.append_section("Map Data by OpenStreetMap", about)
+        menu.append_section("OpenStreetMap Data", about)
         return menu
 
     # The points
