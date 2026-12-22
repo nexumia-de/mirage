@@ -30,6 +30,7 @@ Each line is a GitHub issue; the [roadmap](roadmap.md) has the goals.
 - Check what apps see: GeoClue's position through the location portal
   (`phosh_toolkit.location`) next to the simulated one.
 - Saved places with Undo on delete.
+- Place search by name or address ([place search](place-search.md)).
 
 # M2 – Tracks for navigation tests
 
@@ -54,6 +55,5 @@ Each line is a GitHub issue; the [roadmap](roadmap.md) has the goals.
 
 - Routing for drawn routes along roads (needs a routing service and its
   host; decide which).
-- Place search (Nominatim; usage policy and host).
 - Map code shared with Cirro and Vestigia (OSM source, User-Agent,
   track layers) moved into phosh-toolkit when Mirage gets its map.

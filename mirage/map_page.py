@@ -1,12 +1,13 @@
-"""The main page: the map, a banner while the host setup is missing, and
-the bottom bar (thumb reach) with the status line over one of three
-bars: a point (coordinates, Save Place, Start/Stop), a track (playback
-bar) or a route being drawn (Undo, Cancel, Save)."""
+"""The main page: the map with Search, a banner while the host setup is
+missing, and the bottom bar (thumb reach) with the status line over one
+of three bars: a point (coordinates, Save Place, Start/Stop), a track
+(playback bar) or a route being drawn (Undo, Cancel, Save)."""
 import logging
 
 from gi.repository import Adw, GLib, Gtk
 
 from mirage import NAME, coordinates, gpx, host_setup
+from mirage.map_search import search_button
 from mirage.map_view import POINT_ZOOM, MapView
 from mirage.playback_bar import PlaybackBar
 
@@ -55,7 +56,9 @@ class MapPage(Adw.NavigationPage):
         self.map = MapView()
         self.map.connect("picked", self._on_picked)
 
-        view = Adw.ToolbarView(content=self.map,
+        overlay = Gtk.Overlay(child=self.map)
+        overlay.add_overlay(search_button())
+        view = Adw.ToolbarView(content=overlay,
                                bottom_bar_style=Adw.ToolbarStyle.RAISED)
         view.add_top_bar(header)
         view.add_top_bar(self.banner)
@@ -140,6 +143,16 @@ class MapPage(Adw.NavigationPage):
             self.simulation.move(latitude, longitude)
         else:
             self.refresh()
+
+    def go_to(self, latitude, longitude):
+        """A place from the search: the new position. While a route is
+        drawn or a track is shown only the map moves, so neither is
+        lost."""
+        if self.mode == "point":
+            self.set_point(latitude, longitude, center=True)
+        else:
+            self.map.center(latitude, longitude,
+                            max(self.map.zoom(), POINT_ZOOM))
 
     def _on_picked(self, _map, latitude, longitude):
         if self.mode == "draw":

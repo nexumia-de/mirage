@@ -1,6 +1,7 @@
 # Directory Update Log
 
 ## 2026-12-22
+* **Creation**: [Place search](place-search.md) and the decision [Search places with Nominatim](decisions/place-search.md) (#20): a Search button on the map (Ctrl+F) opens the toolkit's search dialog; a result becomes the simulated position, or only moves the map while a route is drawn or a track is shown (`mirage/map_search.py`, `mirage/geocoder.py`, `MapPage.go_to`). `data/services.json` on `main` moves or pauses the service without a release. Needs the toolkit modules `services`, `geocode` and `place_search` (nexumia-de/phosh-toolkit#146). [Design](design.md), [dependencies](dependencies.md), [dev environment](dev-environment.md) and the README's privacy section say so.
 * **Update**: the toolkit pin (manifest, submodule `toolkit/`, reusable workflows, pre-commit hooks) is `v0.15.0` (`8ce45ad`, was `v0.14.0`), pull request #57: the Flatpak build cache is keyed on the resolved manifest (toolkit #134); the other changes (downloads, image cache, connection form) are in modules Mirage does not use. No call changed.
 * **Update**: Second review of #43: opening Preferences tries the gpsd port again, so "in use" goes away once the other gpsd has stopped (before, only the switch or the next Start did); a test opens a settings file saved before the gpsd switch. [gpsd emulation](gpsd.md).
 

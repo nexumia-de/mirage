@@ -36,7 +36,11 @@ undoes it. Why it works this way: [docs/geoclue.md](docs/geoclue.md).
 ## Privacy
 
 Positions and saved places stay on the device. The map loads tiles
-from OpenStreetMap, which sees the area you look at; nothing else is
+from OpenStreetMap, which sees the area you look at. When you search for
+a place, the text you typed is sent to OpenStreetMap's search service
+(`nominatim.openstreetmap.org`); before the first search of a day the
+app reads a small file from this repository on GitHub that says which
+server to ask. Nothing else is
 sent anywhere. For apps that read gpsd, the simulated position is
 served on this device only (localhost port 2947), which Preferences
 can turn off.

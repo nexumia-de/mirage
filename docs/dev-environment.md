@@ -33,5 +33,9 @@ From the source tree the shared package comes from the sibling checkout
   `mirage`.
 - `gitlab.com`: gpsd's source, to verify facts in
   [gpsd emulation](gpsd.md).
-- `tile.openstreetmap.org`: map tiles at run time. Blocked in the
-  cloud container, so local screenshots show an empty map.
+- `tile.openstreetmap.org`: map tiles at run time. Reachable from the
+  cloud container on 2026-12-22; where it is blocked, local screenshots
+  show an empty map.
+- `nominatim.openstreetmap.org` and `raw.githubusercontent.com`: the
+  [place search](place-search.md) and its switch file at run time.
+  Both reachable on 2026-12-22; the tests need neither.

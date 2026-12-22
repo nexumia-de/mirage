@@ -20,6 +20,7 @@ class Window(Adw.ApplicationWindow):
         for name, callback in (("places", self._on_places),
                                ("tracks", self._on_tracks),
                                ("setup", self._on_setup),
+                               ("search", self._on_search),
                                ("enter-coordinates", self._on_enter),
                                ("save-place", self._on_save_place)):
             action = Gio.SimpleAction.new(name, None)
@@ -61,6 +62,10 @@ class Window(Adw.ApplicationWindow):
     def _on_setup(self, *_):
         from mirage.setup_page import SetupPage
         self.nav.push(SetupPage(self))
+
+    def _on_search(self, *_):
+        from mirage.map_search import open_dialog
+        open_dialog(self)
 
     def _on_enter(self, *_):
         from mirage.dialogs import coordinates_dialog

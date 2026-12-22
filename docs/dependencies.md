@@ -37,3 +37,7 @@ module pins; move both together.
 The tiles come from `tile.openstreetmap.org` under the OSM tile usage
 policy: Mirage sends `User-Agent: Mirage/<version> (+repository URL)`,
 and the map shows the attribution (libshumate's licence overlay).
+
+The place search asks `nominatim.openstreetmap.org` (OpenStreetMap data
+under the ODbL) when the user searches; its usage policy and how Mirage
+keeps it: [place search](place-search.md).
