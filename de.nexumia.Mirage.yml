@@ -8,7 +8,8 @@ finish-args:
   - --socket=fallback-x11
   - --socket=wayland
   - --device=dri
-  # Map tiles from tile.openstreetmap.org.
+  # Map tiles from tile.openstreetmap.org; gpsd clients on the host
+  # reach port 2947 on the loopback (docs/gpsd.md).
   - --share=network
   # The NMEA socket GeoClue reads (docs/decisions/geoclue-nmea-socket.md);
   # the directory exists only after the one-time host setup.
