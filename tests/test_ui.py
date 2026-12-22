@@ -527,6 +527,32 @@ def test_realism_preferences_reach_new_playbacks(app, window):
     assert saved.noise == 15 and saved.tunnel
 
 
+def test_recorded_signal_loss_shows_and_can_be_switched_off(app, window):
+    from mirage.gpx import Point, Track
+    from mirage.preferences import PreferencesDialog
+    page = window.map_page
+    page.select_track("t", Track("Tunnel", [
+        Point(52.0, 13.0, time=0), Point(52.001, 13.0, time=10),
+        Point(52.002, 13.0, time=60, after_loss=True),
+        Point(52.003, 13.0, time=70)]))
+    bar = page.playback_bar
+    bar.play.emit("clicked")
+    app.simulation._next()
+    bar.playback.seek(0.5)
+    app.simulation._next()
+    assert app.simulation.last_fix is None
+    assert page.status.get_label() == (
+        "Signal lost (as recorded) · apps receive no position")
+    # The marker stays where apps last saw the position.
+    assert page.map.point.get_latitude() == pytest.approx(52.0001)
+    app.simulation.stop()
+    dialog = PreferencesDialog(window)
+    assert dialog.recorded_row.get_active()
+    dialog.recorded_row.set_active(False)
+    assert app.settings_store.load().recorded is False
+    assert not bar.new_playback().realism.recorded
+
+
 def test_import_and_play_an_nmea_log(app, window, tmp_path):
     from mirage import cli
     from mirage.tracks_page import TracksPage

@@ -147,6 +147,49 @@ def test_garbled_and_cut_off_sentences_are_skipped():
         nmea_log.parse(nan + nan.replace("100003", "100004"))
 
 
+def _losses(log):
+    points = nmea_log.parse(log).tracks[0].points
+    return [int(b.time - a.time) for a, b in zip(points, points[1:])
+            if b.after_loss]
+
+
+NO_FIX = {"with a time": "GPGGA,1000{:02},,,,,0,00,99.9,,M,,M,,",
+          "without a time": "GPGGA,,,,,,0,00,99.9,,M,,M,,",
+          "in RMC": "GPRMC,1000{:02},V,,,,,,,041226,,,N"}
+
+
+@pytest.mark.parametrize("fields", NO_FIX.values(), ids=NO_FIX.keys())
+def test_seconds_without_a_fix_are_a_signal_loss(fields):
+    log = (_gga("100000") + _gga("100001")
+           + "".join(sentence(fields.format(s)) for s in range(2, 7))
+           + _gga("100007") + _gga("100008"))
+    assert _losses(log) == [6]
+    playback = Playback(nmea_log.parse(log).tracks[0])
+    fixes = [playback.fix()] + [playback.advance(1) for _ in range(8)]
+    assert [fix is None for fix in fixes] == [False] * 2 + [True] * 5 + [
+        False] * 2
+
+
+def test_a_silent_log_is_a_signal_loss_only_after_a_while():
+    start = "".join(_gga(f"1000{s:02}") for s in range(4))
+    assert _losses(start + _gga("100008")) == []         # lines missing
+    assert _losses(start + _gga("100030")) == [27]
+    # A logger that writes every 10 s.
+    assert _losses("".join(_gga(f"10{m:02}{s}0") for m in range(3)
+                           for s in range(6)) + _gga("100310")) == []
+
+
+def test_no_fix_in_a_second_with_a_fix_is_no_loss():
+    log = "".join(_gga(f"1000{s:02}") + sentence(
+        f"GPRMC,1000{s:02},V,,,,,,,041226,,,N") for s in range(5))
+    assert _losses(log) == []
+
+
+def test_hdop_is_kept():
+    track, = nmea_log.parse(LOG).tracks
+    assert [p.hdop for p in track.points] == [0.9, 0.9, None]
+
+
 def test_utf16_gpx_is_read_as_gpx():
     gpx = ('<?xml version="1.0" encoding="UTF-16"?><gpx><trk><trkseg>'
            '<trkpt lat="1" lon="2"/><trkpt lat="1" lon="3"/></trkseg></trk>'

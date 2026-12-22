@@ -43,3 +43,6 @@ From the source tree the shared package comes from the sibling checkout
   usage policy ([routes along roads](routing.md)). Reachable from the
   cloud container on 2026-12-22 (it was blocked earlier that day); the
   tests use a local stand-in either way.
+- `www.topografix.com`: the GPX 1.1 schema, to check
+  [recorded signal](recorded-signal.md) against it. Blocked in the cloud
+  container on 2026-12-22.

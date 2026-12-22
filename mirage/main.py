@@ -148,7 +148,8 @@ class Application(Adw.Application):
         playback = pb.Playback(
             track, speed=None if command.speed is None else command.speed / 3.6,
             multiplier=command.multiplier, loop=command.loop,
-            realism=pb.realism(settings.noise, settings.tunnel))
+            realism=pb.realism(settings.noise, settings.tunnel,
+                               settings.recorded))
         page.playback_bar.playback = playback
         self.simulation.play(playback)
         page.watch_reported()

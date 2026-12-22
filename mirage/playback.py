@@ -1,8 +1,9 @@
 """Playback of a track at 1 Hz: where on the track the vehicle is after
 a given time, with speed and heading. Real time from the file's
 timestamps (times a multiplier) or a constant speed; pause, seek, loop;
-optional noise and a stretch without signal. The caller advances the
-clock, so tests need no timers. No GTK."""
+optional noise and a stretch without signal, and the signal loss and
+accuracy of a recording as recorded (docs/recorded-signal.md). The caller
+advances the clock, so tests need no timers. No GTK."""
 import math
 import random
 from bisect import bisect_right
@@ -11,6 +12,10 @@ from dataclasses import dataclass
 from mirage import nmea
 
 EARTH_RADIUS_M = 6371008.8
+# This close to a point (seconds or metres) counts as at the point, so
+# rounding never drops the last fix before a signal loss or the first
+# one after it.
+AT_POINT = 0.001
 
 
 def distance(a, b):
@@ -51,6 +56,7 @@ class Realism:
     # A stretch without fixes (tunnel), as fractions of the track.
     loss_start: float | None = None
     loss_end: float | None = None
+    recorded: bool = True           # signal loss and accuracy as recorded
     seed: int | None = None
 
 
@@ -119,28 +125,46 @@ class Playback:
         target = times[0] + t
         index = max(0, min(len(times) - 2, bisect_right(times, target) - 1))
         a, b = times[index], times[index + 1]
-        fraction = 0.0 if b == a else (target - a) / (b - a)
-        return index, max(0.0, min(1.0, fraction))
+        return self._in_segment(index, target - a, b - a)
 
     def _segment_at_distance(self, d):
         index = max(0, min(len(self.cumulative) - 2,
                            bisect_right(self.cumulative, d) - 1))
         a, b = self.cumulative[index], self.cumulative[index + 1]
-        fraction = 0.0 if b == a else (d - a) / (b - a)
+        return self._in_segment(index, d - a, b - a)
+
+    def _in_segment(self, index, offset, span):
+        """(index, fraction) `offset` into segment `index`. The ends of
+        a stretch without signal belong to the segments beside it: the
+        fix there has their speed and heading."""
+        if self._lost_after(index):
+            if offset <= AT_POINT:
+                return (index - 1, 1.0) if index > 0 else (index, 0.0)
+            if span - offset <= AT_POINT:
+                return ((index + 1, 0.0)
+                        if index + 2 < len(self.track.points)
+                        else (index, 1.0))
+        fraction = 0.0 if span == 0 else offset / span
         return index, max(0.0, min(1.0, fraction))
+
+    def _lost_after(self, index):
+        """The recording had no signal between points index and index + 1."""
+        return (self.realism.recorded
+                and self.track.points[index + 1].after_loss)
+
+    def _segment(self):
+        if self.speed is None:
+            return self._segment_at_time(self.position)
+        return self._segment_at_distance(self.position * self.speed)
 
     def where(self):
         """(latitude, longitude, elevation, speed m/s, heading)."""
-        points = self.track.points
+        index, fraction = self._segment()
+        a, b = self.track.points[index:index + 2]
         if self.speed is None:
-            index, fraction = self._segment_at_time(self.position)
-            a, b = points[index], points[index + 1]
             span = b.time - a.time
             speed = distance(a, b) / span if span > 0 else 0.0
         else:
-            index, fraction = self._segment_at_distance(
-                self.position * self.speed)
-            a, b = points[index], points[index + 1]
             speed = self.speed
         if self.paused or (self.finished and not self.loop):
             speed = 0.0
@@ -148,13 +172,28 @@ class Playback:
         heading = bearing(a, b) if distance(a, b) > 0 else None
         return latitude, longitude, elevation, speed, heading
 
-    def in_signal_loss(self):
+    def in_recorded_loss(self):
+        """Between two points of a recording that had no signal there."""
+        index, fraction = self._segment()
+        return self._lost_after(index) and 0 < fraction < 1
+
+    def _accuracy(self):
+        """Of the last recorded fix passed, or the chosen one if the
+        track has none."""
+        index, fraction = self._segment()
+        hdop = self.track.points[index + (fraction == 1)].hdop
+        if hdop is None or not self.realism.recorded:
+            return self.accuracy
+        return nmea.accuracy(hdop)
+
+    def in_tunnel(self):
+        """In the stretch without signal of the preferences."""
         start, end = self.realism.loss_start, self.realism.loss_end
         return (start is not None and end is not None
                 and start <= self.progress < end)
 
     def fix(self):
-        if self.in_signal_loss():
+        if self.in_tunnel() or self.in_recorded_loss():
             return None
         latitude, longitude, elevation, speed, heading = self.where()
         noise = self.realism.noise_m
@@ -169,7 +208,7 @@ class Playback:
             longitude = (longitude + 180) % 360 - 180
         if speed == 0:
             heading = None
-        return nmea.Fix(latitude, longitude, accuracy=self.accuracy,
+        return nmea.Fix(latitude, longitude, accuracy=self._accuracy(),
                         altitude=elevation, speed=speed, heading=heading)
 
 
@@ -196,9 +235,10 @@ def speeds_for(track):
             if speed is not None or track.timed]
 
 
-def realism(noise_m, tunnel):
+def realism(noise_m, tunnel, recorded=True):
     start, end = TUNNEL if tunnel else (None, None)
-    return Realism(noise_m=noise_m, loss_start=start, loss_end=end)
+    return Realism(noise_m=noise_m, loss_start=start, loss_end=end,
+                   recorded=recorded)
 
 
 def clock(seconds):

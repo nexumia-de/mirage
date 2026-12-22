@@ -52,15 +52,31 @@ does not matter. `mirage/nmea_log.py` reads it without GTK.
 ## What becomes of it
 
 One timed track named after the file, stored like any other as GPX in
-the tracks library (`mirage/tracks.py`), so it plays in
+the tracks library (`mirage/tracks.py`), with the HDOP of each GGA and
+the signal losses ([recorded signal](recorded-signal.md)), so it plays in
 **Real Time** (and ×2 … ×10) or at a set speed, with seek, loop and the
 realism options. Speed and heading come from the recorded positions and
 times, the same way as for a timed GPX track.
 
 Not taken over: the speed and course of the sentences (playback
-derives them, as above), the HDOP (accuracy is the Preferences setting)
-and seconds without a fix in the middle of a drive (playback moves on in
-a straight line from the last fix to the next); the last two are issue
-#44.
+derives them, as above).
+
+## Signal loss
+
+The stretch between two fixes is a signal loss (issue #44) when
+
+- the receiver said so in between (GGA with quality 0 or none, RMC with
+  status `V`, with or without a time) and the stretch is longer than 1.5
+  usual intervals of the log. The second condition keeps a receiver that
+  sends status `V` beside a valid GGA of the same second from losing the
+  signal all the time; or
+- the log is silent for more than 10 s and more than 5 usual intervals:
+  some receivers send nothing without a fix. Shorter silences are lost
+  lines, and a logger that writes every 10 s is not one long tunnel.
+
+The usual interval is the median of the times between the fixes. The
+limits are Mirage's own choice, not measured on real logs. Seconds
+without a fix before the first and after the last fix are no part of the
+track.
 
 [^gpsd]: [gpsd, NMEA Revealed](https://gpsd.gitlab.io/gpsd/NMEA.html)

@@ -148,10 +148,9 @@ class Feeder(GObject.Object):
         log.debug("reader connected (%d)", self.readers)
         self.emit("readers-changed", self.readers)
         self._watch_close(connection)
-        if self.running:
-            data = self._last or self._encode(self.fix)
-            if data is not None:
-                self._send(connection, data)
+        # What went out last; nothing while the signal is lost.
+        if self.running and self._last is not None:
+            self._send(connection, self._last)
         return True
 
     def _watch_close(self, connection):

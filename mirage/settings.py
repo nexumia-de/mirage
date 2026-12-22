@@ -21,11 +21,13 @@ class Settings:
     # Serve apps that read gpsd on localhost port 2947 (docs/gpsd.md).
     gpsd: bool = True
     # Tracks: playback.SPEEDS index (None: real time if the track has
-    # times), loop, position noise in metres, a tunnel stretch.
+    # times), loop, position noise in metres, a tunnel stretch, signal
+    # loss and accuracy of a recording as recorded.
     speed: int | None = None
     loop: bool = False
     noise: int = 0
     tunnel: bool = False
+    recorded: bool = True
 
 
 def config_dir():

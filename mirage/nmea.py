@@ -43,6 +43,15 @@ def hdop(accuracy):
     return ACCURACY_HDOP[-1][1]
 
 
+def accuracy(hdop):
+    """The step of ACCURACIES an app gets for a recorded HDOP. The best
+    is 1 m: GeoClue's 0 m for an HDOP up to 1 would say "exact"."""
+    for step, value in ACCURACY_HDOP:
+        if hdop <= value:
+            return step
+    return ACCURACY_HDOP[-1][0]
+
+
 def checksum(body):
     """XOR of all characters between `$` and `*`."""
     value = 0

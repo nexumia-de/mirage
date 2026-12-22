@@ -60,7 +60,7 @@ At gpsd release-3.25 (`handle_request`)[^gpsd] and its dumps[^dump]:
   without spaces. Unknown keys are ignored since at least 3.22
   (`t_ignore`)[^libgps]; Mirage still sends only keys that 3.22 knows.
 - **TPV**: mode 2 (3 with an altitude), time with milliseconds in UTC,
-  `lat`, `lon`, `epx`, `epy`, `eph` = the chosen accuracy, `speed` in
+  `lat`, `lon`, `epx`, `epy`, `eph` = the chosen or recorded accuracy, `speed` in
   m/s and `track` in degrees when known; with an altitude `alt`,
   `altMSL` and `altHAE` (the same: GGA sends geoid separation 0).
 - **SKY**: the HDOP of the NMEA stream and the 8 satellites GGA claims,
