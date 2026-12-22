@@ -1,5 +1,5 @@
 project('mirage',
-  version: '1.0.0',
+  version: '1.1.0',
   meson_version: '>= 1.0',
   license: 'AGPL-3.0-or-later',
 )
@@ -29,6 +29,7 @@ python.install_sources(
   'mirage/map_page.py',
   'mirage/map_view.py',
   'mirage/nmea.py',
+  'mirage/nmea_log.py',
   'mirage/places.py',
   'mirage/places_page.py',
   'mirage/playback.py',
@@ -38,6 +39,7 @@ python.install_sources(
   'mirage/setup_page.py',
   'mirage/simulation.py',
   'mirage/tracks.py',
+  'mirage/track_files.py',
   'mirage/tracks_page.py',
   'mirage/window.py',
   preserve_path: true,

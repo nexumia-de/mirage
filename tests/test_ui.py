@@ -1,6 +1,7 @@
 """The window, preferences and About dialog through the real widgets.
 Needs a display (CI runs pytest under xvfb-run)."""
 import os
+from pathlib import Path
 
 import pytest
 
@@ -73,6 +74,17 @@ def test_map_page_is_the_root(window):
     assert not window.lookup_action("save-place").get_enabled()
 
 
+def test_bottom_bar_buttons_are_plain_and_tall(window):
+    page = window.map_page
+    buttons = [page.start, page.draw_save, page.playback_bar.play]
+    for button in buttons:
+        assert not button.has_css_class("pill")
+        assert button.has_css_class("mirage-bar-button")
+    style = (Path(__file__).parent.parent / "mirage" / "style.css").read_text()
+    assert ".mirage-bar-button {\n  min-height: 48px;" in style
+    assert page.status.has_css_class("dimmed")
+
+
 def test_banner_when_host_setup_missing(app, tmp_path, monkeypatch):
     from mirage import host_setup
     monkeypatch.setattr(host_setup, "SOCKET_DIR", str(tmp_path / "missing"))
@@ -81,7 +93,7 @@ def test_banner_when_host_setup_missing(app, tmp_path, monkeypatch):
     window.destroy()
 
 
-def test_pick_start_move_stop(app, window):
+def test_pick_start_move_stop(app, window, monkeypatch):
     page = window.map_page
     page.map.emit("picked", 52.5, 13.4)
     assert app.settings_store.load().latitude == 52.5
@@ -89,14 +101,23 @@ def test_pick_start_move_stop(app, window):
     page.start.emit("clicked")
     assert app.simulation.running
     assert page.start.get_label() == "Stop"
-    assert page.status.get_label().startswith("Simulating 52.500000, 13.400000")
+    assert page.status.get_label().startswith("Simulating 52.50000, 13.40000")
     page.map.emit("picked", 48.1, 11.6)
     assert app.simulation.feeder.fix.latitude == 48.1
     page._on_reported(None, 48.1, 11.6, 3.0)
-    assert "apps get 48.100000, 11.600000 (±3 m)" in page.status.get_label()
+    assert "apps receive 48.10000, 11.60000 (±3 m)" in page.status.get_label()
+    # Issue #50: a failed check is a toast, not text in the status line.
+    toasts = []
+    monkeypatch.setattr(window, "toast", toasts.append)
+    page._on_reported_failed(None, "portal said no")
+    page._on_reported_failed(None, "portal said no")
+    assert toasts == ["Cannot check which position apps receive"]
+    assert "portal said no" not in page.status.get_label()
+    assert "GeoClue" not in page.status.get_label()
     app.activate_action("stop-simulation", None)
     assert not app.simulation.running
     assert page.start.get_label() == "Start"
+    assert page.status.get_label().startswith("Not simulated · 48.10000")
     assert not page.map.reported.get_visible()
 
 
@@ -128,6 +149,30 @@ def test_start_without_socket_directory_shows_why(app, window, tmp_path):
     window.map_page.set_point(1.0, 2.0)
     window.map_page.start.emit("clicked")
     assert not app.simulation.running
+
+
+def test_start_and_play_show_why_the_socket_failed(app, window, monkeypatch):
+    """#42: Feeder.open() raising OSError (a stale socket of another user)
+    makes a toast on Start and on Play, as a GLib.Error does."""
+    from mirage import gpx
+    from mirage.playback import Playback
+
+    def refuse():
+        raise PermissionError(13, "Permission denied", app.simulation.feeder.path)
+    monkeypatch.setattr(app.simulation.feeder, "_remove_stale_socket", refuse)
+    toasts = []
+    monkeypatch.setattr(window, "toast", toasts.append)
+    page = window.map_page
+    page.set_point(1.0, 2.0)
+    page.start.emit("clicked")
+    assert not app.simulation.running
+    assert toasts == ["Can't create the location socket: Permission denied"]
+    bar = page.playback_bar
+    monkeypatch.setattr(bar, "new_playback", lambda: Playback(gpx.Track("t", [
+        gpx.Point(1.0, 2.0), gpx.Point(1.001, 2.0)]), speed=10))
+    bar.play.emit("clicked")
+    assert not app.simulation.running and bar.playback is None
+    assert toasts[1:] == ["Can't create the location socket: Permission denied"]
 
 
 def test_coordinates_dialog_validates(window):
@@ -163,9 +208,34 @@ def test_setup_page_shows_the_command(window):
     from mirage.setup_page import SetupPage
     page = SetupPage(window)
     window.nav.push(page)
-    assert page.state_row.get_title().startswith("Set up")
+    assert page.state_title.get_label() == "Ready"
     assert window.nav.get_visible_page().get_tag() == "setup"
     assert host_setup.CONF_PATH in host_setup.install_command()
+
+
+def test_setup_page_leads_with_the_state(window, tmp_path, monkeypatch):
+    """Issue #51: the state is the headline; once ready the steps fold
+    away behind Set Up Again; the switch has a group of its own."""
+    from gi.repository import Adw
+    from mirage import host_setup
+    from mirage.setup_page import SetupPage
+    page = SetupPage(window)
+    assert page.state_title.has_css_class("title-1")
+    assert page.state_line.has_css_class("dimmed")
+    intro, options, steps = page.step_groups
+    assert not any(group.get_visible() for group in page.step_groups)
+    assert page.again_group.get_visible()
+    page._show_steps(True)
+    assert all(group.get_visible() for group in page.step_groups)
+    assert not page.again_group.get_visible()
+    assert page.exclusive.get_parent() is not None
+    assert isinstance(page.exclusive, Adw.SwitchRow)
+
+    monkeypatch.setattr(host_setup, "SOCKET_DIR", str(tmp_path / "missing"))
+    page = SetupPage(window)
+    assert page.state_title.get_label() == "Not Set Up"
+    assert all(group.get_visible() for group in page.step_groups)
+    assert not page.again_group.get_visible()
 
 
 def test_setup_file_is_written(window, tmp_path):
@@ -314,6 +384,25 @@ def test_realism_preferences_reach_new_playbacks(app, window):
     dialog.tunnel_row.set_active(True)
     saved = app.settings_store.load()
     assert saved.noise == 15 and saved.tunnel
+
+
+def test_import_and_play_an_nmea_log(app, window, tmp_path):
+    from mirage import cli
+    from mirage.tracks_page import TracksPage
+    from test_nmea_log import LOG
+    page = TracksPage(window)
+    window.nav.push(page)
+    assert page.import_data(LOG.encode(), "morning") == 1
+    (_track_id, track), = window.tracks.list()
+    assert track.name == "morning" and track.timed
+    assert page._rows[0].get_subtitle().endswith("0:20 with times")
+    assert page.import_data(b"no track here", "x") == 0
+    window.map_page.watch_reported = lambda: None
+    (tmp_path / "drive.nmea").write_text(LOG)
+    app.run_command(cli.parse(["--play", "drive.nmea"]), cwd=str(tmp_path))
+    playback = app.simulation.playback
+    assert playback.speed is None and playback.duration == 20
+    app.run_command(cli.parse(["--stop"]))
 
 
 def test_command_line_position_track_and_stop(app, window, tmp_path):

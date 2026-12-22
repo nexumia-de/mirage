@@ -5,7 +5,7 @@ try:
 except ImportError:  # run from the source tree, config.py is not built
     APP_ID = "de.nexumia.Mirage"
     BUILD_LABEL = ""
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 # The nightly app is built from every push to main.
 NIGHTLY = APP_ID.endswith(".Devel")
 NAME = "Location Simulator (Nightly)" if NIGHTLY else "Location Simulator"

@@ -119,10 +119,13 @@ echo "Done."
 
 
 def explain(error):
-    """A message for a failed start: the setup if that is the cause."""
+    """A message for a failed start (a GLib.Error or an OSError): the
+    setup if that is the cause, else why the socket failed (#42)."""
     if state() is not State.READY:
         return ("The host setup is missing; open Host Setup in the main "
                 "menu")
+    if isinstance(error, OSError) and error.strerror:
+        return f"Can't create the location socket: {error.strerror}"
     return getattr(error, "message", None) or str(error)
 
 

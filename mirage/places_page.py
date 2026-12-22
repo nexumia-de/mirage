@@ -12,7 +12,7 @@ class PlacesPage(Adw.NavigationPage):
         self.empty = Adw.StatusPage(
             icon_name="starred-symbolic", title="No Saved Places",
             description="Choose a position on the map and save it with the "
-                        "star button.")
+                        "star button")
         self.group = Adw.PreferencesGroup()
         self.list_page = Adw.PreferencesPage()
         self.list_page.add(self.group)

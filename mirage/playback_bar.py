@@ -44,7 +44,7 @@ class PlaybackBar(Gtk.Box):
         self.scale.update_property([Gtk.AccessibleProperty.LABEL],
                                    ["Position on the track"])
         self.scale.connect("value-changed", self._on_seek)
-        self.time = Gtk.Label(css_classes=["caption", "numeric", "dim-label"])
+        self.time = Gtk.Label(css_classes=["caption", "numeric", "dimmed"])
         middle = Gtk.Box(spacing=6)
         middle.append(self.scale)
         middle.append(self.time)
@@ -60,7 +60,7 @@ class PlaybackBar(Gtk.Box):
         self.loop.update_property([Gtk.AccessibleProperty.LABEL], ["Loop"])
         self.loop.set_size_request(48, 48)
         self.loop.connect("toggled", self._on_loop)
-        self.play = Gtk.Button(css_classes=["pill", "suggested-action"],
+        self.play = Gtk.Button(css_classes=["suggested-action", "mirage-bar-button"],
                                hexpand=True)
         self.play.connect("clicked", self._on_play)
         self.stop = _icon_button("media-playback-stop-symbolic", "Stop",
@@ -151,7 +151,7 @@ class PlaybackBar(Gtk.Box):
             self.playback.seek(0)
         try:
             self.simulation.play(self.playback)
-        except GLib.Error as error:
+        except (GLib.Error, OSError) as error:   # OSError: #42
             self.playback = None
             self.page.check_setup()
             self.window.toast(host_setup.explain(error))
@@ -220,7 +220,7 @@ class PlaybackBar(Gtk.Box):
                    f"{current.length / 1000:.1f} km · not simulated" \
                    + self.page.open_apps_note()
         if current.in_signal_loss():
-            return "Signal lost (tunnel) · apps get no position"
+            return "Signal lost (tunnel) · apps receive no position"
         if current.finished:
             return "End of the track · standing still"
         fix = self.simulation.last_fix

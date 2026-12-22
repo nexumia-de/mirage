@@ -44,7 +44,7 @@ def coordinates_dialog(point, on_point):
     text = coordinates.format(*point) if point else ""
     return text_dialog(
         "Enter Coordinates",
-        "Latitude and longitude in degrees, or a geo: link.",
+        "Latitude and longitude in degrees, or a geo: link",
         text, "Go", coordinates.parse,
         lambda value: on_point(*coordinates.parse(value)))
 
@@ -55,7 +55,7 @@ def _name(text):
 
 
 def route_name_dialog(on_name):
-    return text_dialog("Save Route", "Saved routes play at a set speed.",
+    return text_dialog("Save Route", "Saved routes play at a set speed",
                        "Route", "Save", _name,
                        lambda value: on_name(value.strip()))
 
