@@ -41,3 +41,8 @@ and the map shows the attribution (libshumate's licence overlay).
 The place search asks `nominatim.openstreetmap.org` (OpenStreetMap data
 under the ODbL) when the user searches; its usage policy and how Mirage
 keeps it: [place search](place-search.md).
+
+Routes along roads come from `routing.openstreetmap.de` (FOSSGIS's OSRM
+server, OpenStreetMap data under the ODbL) when the user asks for them;
+its usage policy and how Mirage keeps it:
+[routes along roads](routing.md#usage-policy).

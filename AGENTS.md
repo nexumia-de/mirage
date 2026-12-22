@@ -22,4 +22,6 @@ test maps and navigation apps.
 - Never leave a simulation running unnoticed: while Mirage feeds a
   position, a notification says so and offers Stop.
 - Location data is personal data: tracks stay on the device; no
-  analytics, no upload.
+  analytics, no upload. The one exception: the points of a drawn route
+  go to the routing service when the user taps Follow Roads, and only
+  then ([routes along roads](docs/routing.md)).

@@ -9,8 +9,9 @@ finish-args:
   - --socket=wayland
   - --device=dri
   # Map tiles from tile.openstreetmap.org; the place search from
-  # nominatim.openstreetmap.org (docs/place-search.md); gpsd clients on the host
-  # reach port 2947 on the loopback (docs/gpsd.md).
+  # nominatim.openstreetmap.org (docs/place-search.md); routes along roads
+  # from routing.openstreetmap.de when asked for (docs/routing.md); gpsd
+  # clients on the host reach port 2947 on the loopback (docs/gpsd.md).
   - --share=network
   # The NMEA socket GeoClue reads (docs/decisions/geoclue-nmea-socket.md);
   # the directory exists only after the one-time host setup.

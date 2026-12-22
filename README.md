@@ -8,8 +8,8 @@ and the desktop: give the apps on your device a position you choose, a
 fixed place picked on a map or a GPX track played back at the speed you
 set, to test maps and turn-by-turn navigation without going outside.
 
-Status: a fixed position and tracks work (GPX and NMEA log import, drawn routes,
-playback at a set speed or in real time, noise and signal loss, command
+Status: a fixed position and tracks work (GPX and NMEA log import, drawn routes
+that can follow roads, playback at a set speed or in real time, noise and signal loss, command
 line control); confirmed on the phone step by step. Plan:
 [milestones](https://github.com/nexumia-de/mirage/milestones),
 [docs/roadmap.md](docs/roadmap.md).
@@ -40,7 +40,10 @@ from OpenStreetMap, which sees the area you look at. When you search for
 a place, the text you typed is sent to OpenStreetMap's search service
 (`nominatim.openstreetmap.org`). Right before a search, once a day (or
 an hour after a failed try), the app also reads a small file from this
-repository on GitHub that says which server to ask. Nothing else is
+repository on GitHub that says which server to ask. If you tap Follow
+Roads while drawing a route, the points you tapped are sent to
+`routing.openstreetmap.de`, the routing server of the OpenStreetMap
+association FOSSGIS; without that tap they are not. Nothing else is
 sent anywhere. For apps that read gpsd, the simulated position is
 served on this device only (localhost port 2947), which Preferences
 can turn off.

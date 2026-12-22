@@ -20,6 +20,7 @@ Change history is in [log.md](log.md).
 * [gpsd emulation](gpsd.md) - A gpsd stand-in on localhost port 2947 for apps that read gpsd: the requests and reports checked in gpsd's source, stop and signal loss, a taken port, tests with gpsd's own clients.
 * [NMEA logs](nmea-logs.md) - What Mirage reads of an imported NMEA log: GGA and RMC with a fix, merged per second, at the recorded times; dates, midnight, and what is skipped.
 * [Place search](place-search.md) - Searching a place by name or address through Nominatim: what a result does, usage policy, the switch file, privacy, tests.
+* [Routes along roads](routing.md) - How a drawn route follows roads through the FOSSGIS OSRM server: request, answer, errors, usage policy, privacy, what is not tested.
 * [Visual design](design.md) - Stock libadwaita with the desert-amber accent, the screens and thumb reach.
 
 # Development
@@ -30,4 +31,4 @@ Change history is in [log.md](log.md).
 
 # Decision records
 
-* [Decisions](decisions/index.md) - Name, language, licence, the way into GeoClue, gpsd clients, the place search service.
+* [Decisions](decisions/index.md) - Name, language, licence, the way into GeoClue, gpsd clients, the place search and routing services.

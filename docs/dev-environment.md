@@ -39,3 +39,7 @@ From the source tree the shared package comes from the sibling checkout
 - `nominatim.openstreetmap.org` and `raw.githubusercontent.com`: the
   [place search](place-search.md) and its switch file at run time.
   Both reachable on 2026-12-22; the tests need neither.
+- `routing.openstreetmap.de`: routes along roads at run time and its
+  usage policy ([routes along roads](routing.md)). Reachable from the
+  cloud container on 2026-12-22 (it was blocked earlier that day); the
+  tests use a local stand-in either way.

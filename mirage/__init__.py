@@ -13,7 +13,8 @@ NAME = "Location Simulator (Nightly)" if NIGHTLY else "Location Simulator"
 VERSION_LABEL = f"{VERSION} ({BUILD_LABEL})" if BUILD_LABEL else VERSION
 REPO = "nexumia-de/mirage"
 REPO_URL = f"https://github.com/{REPO}"
-# Sent with every request (OpenStreetMap tiles, place search).
+# Sent with every request (OpenStreetMap tiles, place search, routing
+# service).
 USER_AGENT = f"Mirage/{VERSION} (+{REPO_URL})"
 # Voluntary support for development (phosh-toolkit docs/support.md).
 SUPPORT_URL = "https://liberapay.com/suitably"
