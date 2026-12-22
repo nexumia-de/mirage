@@ -185,6 +185,28 @@ def test_no_fix_in_a_second_with_a_fix_is_no_loss():
     assert _losses(log) == []
 
 
+def test_a_missing_line_beside_status_v_is_no_loss():
+    def second(s, v_first):
+        both = [_gga(f"1000{s:02}"),
+                sentence(f"GPRMC,1000{s:02},V,,,,,,,041226,,,N")]
+        return "".join(reversed(both) if v_first else both)
+    for v_first in (False, True):
+        assert _losses("".join(second(s, v_first) for s in range(9)
+                               if s != 5)) == []
+
+
+def test_losses_in_a_log_that_is_mostly_losses():
+    def drive(fixes, end):
+        return "".join(
+            _gga(f"10{s // 60:02}{s % 60:02}") if s in fixes
+            else sentence(NO_FIX["with a time"].replace(
+                "1000{:02}", f"10{s // 60:02}{s % 60:02}"))
+            for s in range(end + 1))
+    assert _losses(drive({0, 60}, 60)) == [60]
+    assert _losses(drive({0, 6, 12, 18}, 18)) == [6, 6, 6]
+    assert _losses(drive({0, 1, 7, 13, 19}, 19)) == [6, 6, 6]
+
+
 def test_hdop_is_kept():
     track, = nmea_log.parse(LOG).tracks
     assert [p.hdop for p in track.points] == [0.9, 0.9, None]

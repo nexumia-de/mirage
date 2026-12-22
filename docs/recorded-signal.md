@@ -4,7 +4,7 @@ title: Recorded signal
 description: How the signal loss and the accuracy of a recorded drive are kept (GPX track segments and HDOP) and played back, what counts as a signal loss, and the preference that turns it off.
 tags: [tracks, gpx, nmea, playback, accuracy]
 resource: ../mirage/playback.py
-generated: { by: claude-code/2.1.356, at: 2026-12-22T22:30:00Z }
+generated: { by: claude-code/2.1.356, at: 2026-12-22T22:25:00Z }
 sources:
   - id: gpx
     resource: https://www.topografix.com/GPX/1/1/
@@ -34,7 +34,8 @@ imported again to get it.
 
 - **Signal loss**: between its two fixes Mirage sends nothing, like the
   Signal Loss preference: GeoClue keeps the last position, gpsd clients
-  get "no fix" ([gpsd emulation](gpsd.md)). In real time that lasts as
+  get "no fix" ([gpsd emulation](gpsd.md)); for longer losses see
+  [the real position](#the-real-position-in-between). In real time that lasts as
   long as recorded, at a set speed as long as the straight line between
   the two fixes takes. Those two fixes are sent, with the speed and
   heading of the drive beside the loss, not of the jump across it.
@@ -49,6 +50,18 @@ imported again to get it.
 
 The status line says "Signal lost (as recorded)". The line on the map
 still crosses the gap.
+
+# The real position in between
+
+GeoClue ignores its other sources only for 30 s after a fix better than
+20 m ([how it chooses](geoclue.md#how-geoclue-chooses-between-mirage-and-the-real-gps)).
+So in a loss longer than that, and in a stretch recorded with an HDOP
+above 5 (50 m and more), apps can get the phone's real Wi-Fi, cell or IP
+position. The Signal Loss preference and an accuracy of 50 m or more have
+always done the same. It is what GeoClue does with a real receiver in a
+tunnel too, so Mirage plays it that way and the description of the Tracks
+preferences says so; **Only the Simulated Position** in Host Setup
+prevents it. From GeoClue's source, not tried on the phone.
 
 # The preference
 

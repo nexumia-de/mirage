@@ -67,15 +67,16 @@ The stretch between two fixes is a signal loss (issue #44) when
 
 - the receiver said so in between (GGA with quality 0 or none, RMC with
   status `V`, with or without a time) and the stretch is longer than 1.5
-  usual intervals of the log. The second condition keeps a receiver that
-  sends status `V` beside a valid GGA of the same second from losing the
-  signal all the time; or
+  usual intervals of the log. Some receivers send status `V` beside a
+  valid GGA: a no-fix sentence with the time of one of the two fixes does
+  not count, and the 1.5 intervals cover one without a time; or
 - the log is silent for more than 10 s and more than 5 usual intervals:
   some receivers send nothing without a fix. Shorter silences are lost
   lines, and a logger that writes every 10 s is not one long tunnel.
 
-The usual interval is the median of the times between the fixes. The
-limits are Mirage's own choice, not measured on real logs. Seconds
+The usual interval is the median of the times between two fixes without
+a "no fix" in between, or 1 s if there are none, so a log that is mostly
+losses keeps them. The limits are Mirage's own choice, not measured on real logs. Seconds
 without a fix before the first and after the last fix are no part of the
 track.
 

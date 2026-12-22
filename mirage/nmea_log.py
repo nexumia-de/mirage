@@ -18,6 +18,8 @@ DAY = 86400
 # (a few lost lines, or a logger that records rarely, are none).
 LOSS_INTERVALS = 1.5
 SILENT_INTERVALS, SILENT_SECONDS = 5, 10
+# The usual interval of a log that has no two fixes in a row.
+DEFAULT_INTERVAL = 1
 # A sentence anywhere in a line: loggers often put a time stamp first.
 # `$` (or `!`), talker and type, fields, an optional `*` checksum.
 _SENTENCE = re.compile(r"[$!]([A-Z]{2}(GGA|RMC)),([^*$!\r\n]*)(\*([0-9A-Fa-f]{2}))?")
@@ -140,7 +142,8 @@ def _epochs(text):
     same time merged). When the log has checksums, a sentence without
     one is cut off (the last line of a logger that lost power) and
     skipped."""
-    epochs, no_fix = [], False
+    epochs = []
+    no_fix = set()      # the times (None: without one) since the last fix
     matches = [match.groups() for match in _SENTENCE.finditer(text)]
     checked = any(given is not None for *_, given in matches)
     for body, kind, fields, _, given in matches:
@@ -151,11 +154,16 @@ def _epochs(text):
         values = fields.split(",")
         epoch = _read(kind, values)
         if epoch is None:
-            no_fix = no_fix or _says_no_fix(kind, values)
+            if _says_no_fix(kind, values):
+                no_fix.add(_seconds_of_day(values[0]))
         elif epochs and epochs[-1].seconds == epoch.seconds:
             epochs[-1].merge(epoch)
         else:
-            epoch.no_fix, no_fix = no_fix, False
+            # Some receivers send status V beside a valid GGA: a second
+            # with a fix has one, whatever its other sentence says.
+            fixed = {epoch.seconds, epochs[-1].seconds if epochs else None}
+            epoch.no_fix = bool(no_fix - fixed)
+            no_fix = set()
             epochs.append(epoch)
     return epochs
 
@@ -192,7 +200,10 @@ def _mark_losses(points, no_fix):
     signal. `no_fix`: for each point, whether the receiver reported no
     fix since the point before."""
     intervals = [b.time - a.time for a, b in zip(points, points[1:])]
-    usual = statistics.median_low(intervals)
+    # Without the losses: in poor reception they are the majority.
+    steady = [interval for interval, reported in zip(intervals, no_fix[1:])
+              if not reported]
+    usual = statistics.median_low(steady) if steady else DEFAULT_INTERVAL
     result = points[:1]
     for point, interval, reported in zip(points[1:], intervals, no_fix[1:]):
         limit = (LOSS_INTERVALS * usual if reported

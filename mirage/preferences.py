@@ -38,8 +38,11 @@ class PreferencesDialog(Adw.PreferencesDialog):
 
         tracks = Adw.PreferencesGroup(
             title="Tracks",
+            # Without a precise fix GeoClue takes other sources after 30 s.
             description="To test how apps handle an imprecise or lost "
-                        "position")
+                        "position. After a while they may get your real "
+                        "one, unless Host Setup turns Wi-Fi and cell "
+                        "positions off.")
         self.noise_row = Adw.ComboRow(
             title="Position Noise",
             subtitle="Random offset of each position",
