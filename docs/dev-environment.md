@@ -37,5 +37,6 @@ From the source tree the shared package comes from the sibling checkout
   cloud container on 2026-12-22; where it is blocked, local screenshots
   show an empty map.
 - `routing.openstreetmap.de`: routes along roads at run time and its
-  usage policy ([routes along roads](routing.md)). Blocked in the cloud
-  container; the tests use a local stand-in.
+  usage policy ([routes along roads](routing.md)). Reachable from the
+  cloud container on 2026-12-22 (it was blocked earlier that day); the
+  tests use a local stand-in either way.

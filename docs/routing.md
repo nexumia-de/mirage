@@ -3,7 +3,7 @@ type: Concept
 title: Routes along roads
 description: How a drawn route follows roads - the FOSSGIS OSRM server, the request and the parts of the answer Mirage reads, its usage policy and how Mirage keeps it, the errors, what was tested and what was not.
 tags: [routing, osrm, tracks, privacy]
-generated: { by: claude-code/2.1.355, at: 2026-12-22T12:55:00Z }
+generated: { by: claude-code/2.1.355, at: 2026-12-22T15:00:00Z }
 sources:
   - id: osrm
     resource: https://github.com/Project-OSRM/osrm-backend/blob/v5.27.1/docs/http.md
@@ -36,8 +36,11 @@ Code: `mirage/routing.py` (request, answer, no GTK), `mirage/draw_bar.py`
   the word after `v1`, since a server is prepared for one
   profile[^osrm].
 - Longitude comes before latitude[^osrm]; six decimals.
-- Read from the answer: `code`, `routes[0].distance` (metres) and
-  `routes[0].geometry.coordinates`[^osrm]. The travel time is not used:
+- Read from the answer: `code`, `routes[0].distance` (metres),
+  `routes[0].geometry.coordinates` and `waypoints[].distance`, how far
+  OSRM moved each point to reach a road[^osrm]. OSRM moves a point
+  onto the nearest road however far away it is (a point in the
+  Atlantic went to a road 98 km away), so more than 1 km is refused. The travel time is not used:
   like every drawn route, the track has no times and plays at a set
   speed.
 - With an error OSRM answers HTTP 400 and says why in `code`[^osrm], so
@@ -46,13 +49,16 @@ Code: `mirage/routing.py` (request, answer, no GTK), `mirage/draw_bar.py`
 | Answer | Toast |
 |---|---|
 | `NoRoute`, `NoSegment`, or all points at the same spot | Found no way along roads between these points |
-| `TooBig`, or more than 16 MB | This route is too long for the routing service |
+| a point moved more than 1 km onto a road (`waypoints[].distance`) | A point is more than 1 km from the nearest road |
+| `TooBig`, HTTP 413 or 414, or more than 16 MB | This route is too long for the routing service |
 | HTTP 429 or 5xx | The routing service is busy, try again later |
 | no connection | Cannot reach the routing service |
 | anything else, also a hotspot's sign-in page | The routing service gave no usable answer |
 
-The straight lines stay in each case. A new point, Cancel or closing the
-window cancels a request, and a late answer is dropped.
+What the map showed stays in each case: the straight lines, or the
+way along roads found before. A new point, Straight Lines (in the menu
+while Mirage waits), Cancel or closing the window cancels a request,
+and a late answer is dropped.
 
 # Usage policy
 
@@ -63,7 +69,7 @@ As recorded on issue #19[^policy]:
 | Attribution | "Routes by FOSSGIS from OpenStreetMap data" in the status line while the way is shown |
 | A link to fix the map | Follow Roads → Fix the Map… |
 | A valid User-Agent | `Mirage/<version> (+repository URL)` |
-| At most one request per second | `Router` waits; one request at a time |
+| At most one request per second | `Router` waits; one request at a time; all windows share one `Router` (`routing.shared()`) |
 | No heavy use | one request per tap in the menu, no retries |
 
 # Privacy
@@ -79,10 +85,12 @@ may hold it is logged, only the kind of the error.
 `tests/osrm_server.py`, a local HTTP server with answers in the form
 OSRM documents.
 
-Not tested: the real server. `routing.openstreetmap.de` is blocked in
-the cloud container ([development environment](dev-environment.md)), so
-its paths and limits are as its own web page's source and OSRM's
-documentation give them.
+The real server, tried on 2026-12-22 with `Router` (review of
+pull request #59): car, bike and foot each gave a way between two
+points in Berlin (3.6 to 4.0 km, 235 to 324 points); Berlin to Sydney
+by car gave `NoRoute`; two points in the Atlantic gave `Ok` with the
+points moved 98 and 143 km, which Mirage now refuses. Its About page
+says it runs OSRM v5.27.1, the version of the documentation read.
 
 [^osrm]: OSRM docs/http.md at v5.27.1
 [^frontend]: FOSSGIS osrm-frontend, src/leaflet_options.js

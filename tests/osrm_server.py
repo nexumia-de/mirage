@@ -13,7 +13,9 @@ def answer(points):
     way = [points[0]]
     for a, b in zip(points, points[1:]):
         way += [(b[0], a[1]), b]
-    return {"code": "Ok", "waypoints": [], "routes": [{
+    waypoints = [{"location": list(p), "distance": 0.0, "name": ""}
+                 for p in points]
+    return {"code": "Ok", "waypoints": waypoints, "routes": [{
         "distance": 4321.0, "duration": 600.0, "weight": 600.0,
         "weight_name": "routability", "legs": [],
         "geometry": {"type": "LineString",

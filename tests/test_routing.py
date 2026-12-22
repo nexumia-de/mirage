@@ -21,10 +21,11 @@ def osrm():
         yield server
 
 
-def ok(coordinates, distance=90.0):
-    return json.dumps({"code": "Ok", "routes": [{
-        "distance": distance,
-        "geometry": {"type": "LineString", "coordinates": coordinates}}]})
+def ok(coordinates, distance=90.0, snapped=(3.5, 0.0)):
+    return json.dumps({"code": "Ok", "waypoints": [
+        {"location": [13.0, 52.0], "distance": d} for d in snapped],
+        "routes": [{"distance": distance, "geometry": {
+            "type": "LineString", "coordinates": coordinates}}]})
 
 
 def test_url_has_longitude_first_and_the_profile_in_the_path():
@@ -53,6 +54,7 @@ def test_route_over_http(osrm, profile):
     (400, '{"code": "InvalidQuery"}', routing.BAD_ANSWER),
     (429, "slow down", routing.BUSY),
     (503, "<html>", routing.BUSY),
+    (414, "<html>URI too long</html>", routing.TOO_BIG),
     (200, "<html>a hotel's sign-in page</html>", routing.BAD_ANSWER),
     (200, "[]", routing.BAD_ANSWER),
     (200, '{"code": "Ok", "routes": []}', routing.BAD_ANSWER),
@@ -60,6 +62,12 @@ def test_route_over_http(osrm, profile):
     (200, ok([[13.0, 52.0], [13.0, 95.0]]), routing.BAD_ANSWER),
     (200, ok([[13.0, 52.0], [float("nan"), 52.0]]), routing.BAD_ANSWER),
     (200, ok([[13.0, 52.0], [13.0, 52.0]], 0), routing.NO_ROUTE),
+    (200, ok([[13.0, 52.0], [13.1, 52.0]], -5), routing.BAD_ANSWER),
+    (200, ok([[13.0, 52.0], [13.1, 52.0]], snapped=(0, "x")),
+     routing.BAD_ANSWER),
+    # A point in the sea, moved onto a road 98 km away by the real server.
+    (200, ok([[13.0, 52.0], [13.1, 52.0]], snapped=(98491.8, 2.0)),
+     routing.FAR),
 ])
 def test_answers_without_a_route(osrm, status, body, kind):
     osrm.reply = status, body.encode()
@@ -131,3 +139,8 @@ def test_cancelled_before_it_is_sent(osrm):
     with pytest.raises(routing.RoutingError) as error:
         routing.Router(server=osrm.url).route("car", POINTS, cancellable)
     assert error.value.kind == routing.CANCELLED and not osrm.requests
+
+
+def test_all_windows_share_one_router():
+    """The limit of one request per second holds across windows."""
+    assert routing.shared() is routing.shared()

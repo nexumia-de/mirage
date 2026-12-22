@@ -425,7 +425,8 @@ def test_follow_roads_and_save(window, drawing, monkeypatch):
     osrm.gate.clear()
     bar.activate_action("draw.follow-roads", GLib.Variant("s", "bike"))
     assert status.get_label() == "Looking for the way along roads…"
-    assert not bar.save.get_sensitive() and not bar.follow.get_sensitive()
+    assert not bar.save.get_sensitive()
+    assert not bar.follow_action.get_enabled() and bar.straight.get_enabled()
     osrm.gate.set()
     from phosh_toolkit.testing import run_until
     run_until(lambda: bar._pending is None)
@@ -468,12 +469,26 @@ def test_changed_points_go_back_to_straight_lines(window, drawing):
     assert bar.route is None and len(bar.path()) == 4
     assert window.map_page.status.get_label() == (
         "4 points · back to straight lines")
+    window.map_page.map.emit("picked", 52.04, 13.0)
+    assert window.map_page.status.get_label() == "5 points · tap to add more"
     _follow(bar, "foot")
     assert "on foot" in window.map_page.status.get_label()
     bar.activate_action("draw.straight-lines", None)
     assert bar.path() == bar.points
-    assert window.map_page.status.get_label() == "4 points · tap to add more"
+    assert window.map_page.status.get_label() == "5 points · tap to add more"
     assert len(osrm.requests) == 2
+
+
+def test_straight_lines_cancels_a_waiting_request(window, drawing):
+    bar, osrm = drawing
+    osrm.gate.clear()
+    bar.activate_action("draw.follow-roads", GLib.Variant("s", "car"))
+    assert bar._pending is not None
+    bar.activate_action("draw.straight-lines", None)
+    assert bar._pending is None and bar.route is None
+    assert bar.save.get_sensitive() and bar.follow_action.get_enabled()
+    assert window.map_page.status.get_label() == "3 points · tap to add more"
+    osrm.gate.set()
 
 
 def test_no_way_along_roads_keeps_the_straight_lines(window, drawing,

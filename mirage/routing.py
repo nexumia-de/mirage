@@ -25,12 +25,17 @@ PROFILES = (("car", "by car", "By Car"),
 # The usage policy allows one request per second.
 MIN_INTERVAL_S = 1.0
 MAX_ANSWER_BYTES = 16 * 1024 * 1024
+# OSRM moves every point onto the nearest road, however far away
+# (100 km from a point in the sea, tried 2026-12-22); farther than this
+# is not the route the user drew.
+MAX_SNAP_M = 1000
 _CHUNK = 256 * 1024
 
 CANCELLED = http.CANCELLED
 NETWORK = "network"             # the server cannot be reached
 BUSY = "busy"                   # it refuses for now (429, 5xx)
 NO_ROUTE = "no-route"           # no road near a point or between them
+FAR = "far"                     # a point far from any road
 TOO_BIG = "too-big"             # more than it accepts or Mirage reads
 BAD_ANSWER = "bad-answer"       # not what OSRM's documentation says
 
@@ -39,6 +44,7 @@ _MESSAGES = {
     NETWORK: "Cannot reach the routing service",
     BUSY: "The routing service is busy, try again later",
     NO_ROUTE: "Found no way along roads between these points",
+    FAR: "A point is more than 1 km from the nearest road",
     TOO_BIG: "This route is too long for the routing service",
     BAD_ANSWER: "The routing service gave no usable answer",
 }
@@ -74,6 +80,8 @@ def parse(status, data):
     """The Route in an answer of OSRM's route service."""
     if status == 429 or status >= 500:
         raise RoutingError(BUSY)
+    if status in (413, 414):            # an address with many points
+        raise RoutingError(TOO_BIG)
     try:
         answer = json.loads(data)
         code = answer["code"]
@@ -82,6 +90,7 @@ def parse(status, data):
             raise RoutingError(_CODES.get(code, BAD_ANSWER))
         best = answer["routes"][0]
         distance = float(best["distance"])
+        snapped = [float(w["distance"]) for w in answer.get("waypoints", ())]
         points = tuple((float(lat), float(lon)) for lon, lat, *_
                        in best["geometry"]["coordinates"])
     except (ValueError, TypeError, KeyError, IndexError,
@@ -90,13 +99,28 @@ def parse(status, data):
                     type(error).__name__)
         raise RoutingError(BAD_ANSWER) from None
     # A comparison with NaN is false, so NaN is refused as well.
-    if not (math.isfinite(distance)
+    if not (math.isfinite(distance) and distance >= 0
+            and all(math.isfinite(d) for d in snapped)
             and all(-90 <= lat <= 90 and -180 <= lon <= 180
                     for lat, lon in points)):
         raise RoutingError(BAD_ANSWER)
+    if any(d > MAX_SNAP_M for d in snapped):
+        raise RoutingError(FAR)
     if len(set(points)) < 2:
         raise RoutingError(NO_ROUTE)    # all points at the same spot
     return Route(points, distance)
+
+
+def shared():
+    """The app's one Router, so the limit of one request per second
+    holds across windows. Main thread."""
+    global _shared
+    if _shared is None:
+        _shared = Router()
+    return _shared
+
+
+_shared = None
 
 
 class Router:

@@ -15,7 +15,7 @@ class DrawBar(Gtk.Box):
                          margin_end=12)
         self.page = page
         self.window = page.window
-        self.router = routing.Router()
+        self.router = routing.shared()
         self.points = []            # tapped, (latitude, longitude)
         self.route = None           # routing.Route through `points`
         self.profile = None         # the profile of `route`
@@ -50,7 +50,8 @@ class DrawBar(Gtk.Box):
             self.append(row)
 
         actions = Gio.SimpleActionGroup()
-        follow = Gio.SimpleAction.new("follow-roads", GLib.VariantType("s"))
+        follow = self.follow_action = Gio.SimpleAction.new(
+            "follow-roads", GLib.VariantType("s"))
         follow.connect("activate",
                        lambda _a, value: self.follow_roads(value.get_string()))
         self.straight = Gio.SimpleAction.new("straight-lines", None)
@@ -105,7 +106,7 @@ class DrawBar(Gtk.Box):
         # The way along the roads is not asked for again by itself: every
         # request sends the points away.
         self._cancel_request()
-        self._outdated = self._outdated or self.route is not None
+        self._outdated = self.route is not None
         self.points, self.route, self.profile = points, None, None
 
     def path(self):
@@ -156,11 +157,14 @@ class DrawBar(Gtk.Box):
             self.page.map.show_point(*self.points[-1])
         else:
             self.page.map.point.set_visible(False)
-        ready = len(self.points) >= 2 and self._pending is None
+        enough = len(self.points) >= 2
+        waiting = self._pending is not None
         self.undo.set_sensitive(bool(self.points))
-        self.follow.set_sensitive(ready)
-        self.straight.set_enabled(self.route is not None)
-        self.save.set_sensitive(ready)
+        # While the service answers, Straight Lines in the menu cancels.
+        self.follow.set_sensitive(enough)
+        self.follow_action.set_enabled(not waiting)
+        self.straight.set_enabled(self.route is not None or waiting)
+        self.save.set_sensitive(enough and not waiting)
         self.page.status.set_label(self.status_text())
 
     def status_text(self):
