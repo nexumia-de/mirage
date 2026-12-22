@@ -1,8 +1,6 @@
 """Place search from the map, through the real window and the toolkit's
 dialog, with a stand-in for Nominatim (docs/place-search.md)."""
-import json
 import os
-from pathlib import Path
 
 import pytest
 
@@ -16,8 +14,8 @@ gi.require_version("Adw", "1")
 from ui import iterate  # noqa: E402
 
 from mirage import gpx  # noqa: E402
+from mirage.map_view import POINT_ZOOM  # noqa: E402
 
-ROOT = Path(__file__).resolve().parents[1]
 FREIBURG = (47.99609, 7.8494)
 
 
@@ -62,6 +60,12 @@ def test_a_result_becomes_the_position(window, search):
     assert FREIBURG == centre(page)
     assert window.settings_store.load().latitude == FREIBURG[0]
     assert page.start.get_sensitive()
+
+
+def test_the_zoom_of_the_place_is_saved(window, search):
+    window.map_page.map.center(30.0, 10.0, 3.0)
+    search()
+    assert window.settings_store.load().zoom == POINT_ZOOM
 
 
 def test_a_running_simulation_moves_there(app, window, search):
@@ -116,11 +120,3 @@ def test_the_button_is_large_and_named():
     assert button.get_action_name() == "win.search"
     assert button.get_tooltip_text() == "Search Places"
     assert button.get_size_request() == (48, 48)
-
-
-def test_the_switch_file_names_the_built_in_server():
-    from phosh_toolkit import services
-
-    from mirage.geocoder import SWITCH
-    data = json.loads((ROOT / "data" / "services.json").read_text())
-    assert services.parse(data, SWITCH.defaults) == SWITCH.defaults

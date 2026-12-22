@@ -117,12 +117,13 @@ class MapPage(Adw.NavigationPage):
             self.close_track()
         settings = self.window.settings
         settings.latitude, settings.longitude = latitude, longitude
-        settings.zoom = self.map.zoom()
-        self.window.save_settings()
         self.map.show_point(latitude, longitude)
         if center:
             self.map.center(latitude, longitude,
-                            max(settings.zoom, POINT_ZOOM))
+                            max(self.map.zoom(), POINT_ZOOM))
+        # The zoom the place is shown at, so the next start shows it so.
+        settings.zoom = self.map.zoom()
+        self.window.save_settings()
         if self.simulation.running:
             self.simulation.move(latitude, longitude)
         else:

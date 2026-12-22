@@ -9,7 +9,8 @@ finish-args:
   - --socket=wayland
   - --device=dri
   # Map tiles from tile.openstreetmap.org; the place search from
-  # nominatim.openstreetmap.org (docs/place-search.md); routes along roads
+  # nominatim.openstreetmap.org and its switch file from
+  # raw.githubusercontent.com (docs/place-search.md); routes along roads
   # from routing.openstreetmap.de when asked for (docs/routing.md); gpsd
   # clients on the host reach port 2947 on the loopback (docs/gpsd.md).
   - --share=network

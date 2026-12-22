@@ -46,8 +46,9 @@ a search neither is contacted. The log never contains the text.
 
 `tests/test_place_search.py` drives the real window and dialog against a
 stand-in for the geocoder: each mode above, a search from another page,
-the button, the switch file. The requests, the switch and the error texts
-are tested in the toolkit. Not covered: the on-screen keyboard's Enter
+the button, the zoom saved with a found place. `tests/test_geocoder.py`
+needs no display: the switch file, its address and the `off` override.
+The requests, the switch and the error texts are tested in the toolkit. Not covered: the on-screen keyboard's Enter
 on a phone.
 
 [^toolkit]: [phosh-toolkit, Place search](../../phosh-toolkit/docs/place-search.md)
