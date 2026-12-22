@@ -1,12 +1,13 @@
 """The main page: the map, a banner while the host setup is missing, and
 the bottom bar (thumb reach) with the status line over one of three
 bars: a point (coordinates, Save Place, Start/Stop), a track (playback
-bar) or a route being drawn (Undo, Cancel, Save)."""
+bar) or a route being drawn (draw bar)."""
 import logging
 
 from gi.repository import Adw, GLib, Gtk
 
-from mirage import NAME, coordinates, gpx, host_setup
+from mirage import NAME, coordinates, host_setup
+from mirage.draw_bar import DrawBar
 from mirage.map_view import POINT_ZOOM, MapView
 from mirage.playback_bar import PlaybackBar
 
@@ -32,7 +33,6 @@ class MapPage(Adw.NavigationPage):
         self.window = window
         self.simulation = window.simulation
         self.mode = "point"
-        self.drawn = []             # route points while drawing
         self.reported = None        # (latitude, longitude, accuracy)
         self.reported_error = None
         self._location = None
@@ -81,7 +81,8 @@ class MapPage(Adw.NavigationPage):
         self.bars.add_named(self._point_bar(), "point")
         self.playback_bar = PlaybackBar(self)
         self.bars.add_named(self.playback_bar, "track")
-        self.bars.add_named(self._draw_bar(), "draw")
+        self.draw_bar = DrawBar(self)
+        self.bars.add_named(self.draw_bar, "draw")
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         box.append(self.status)
         box.append(self.bars)
@@ -98,23 +99,6 @@ class MapPage(Adw.NavigationPage):
         bar.append(_icon_button("starred-symbolic", "Save Place",
                                 "win.save-place"))
         bar.append(self.start)
-        return bar
-
-    def _draw_bar(self):
-        undo = _icon_button("edit-undo-symbolic", "Remove Last Point")
-        undo.connect("clicked", lambda *_: self._draw_undo())
-        cancel = Gtk.Button(label="Cancel", css_classes=["mirage-bar-button"],
-                            valign=Gtk.Align.CENTER)
-        cancel.connect("clicked", lambda *_: self.stop_drawing())
-        self.draw_save = Gtk.Button(label="Save Route", hexpand=True,
-                                    css_classes=["suggested-action",
-                                                 "mirage-bar-button"],
-                                    valign=Gtk.Align.CENTER)
-        self.draw_save.connect("clicked", lambda *_: self._draw_save())
-        bar = Gtk.Box(spacing=12, margin_top=8, margin_bottom=12,
-                      margin_start=12, margin_end=12)
-        for widget in (undo, cancel, self.draw_save):
-            bar.append(widget)
         return bar
 
     # The point
@@ -143,8 +127,7 @@ class MapPage(Adw.NavigationPage):
 
     def _on_picked(self, _map, latitude, longitude):
         if self.mode == "draw":
-            self.drawn.append((latitude, longitude))
-            self._draw_refresh()
+            self.draw_bar.add(latitude, longitude)
         elif self.mode == "point":
             self.set_point(latitude, longitude)
 
@@ -169,6 +152,7 @@ class MapPage(Adw.NavigationPage):
         if self.simulation.running and not keep_running:
             self.simulation.stop()
         self.mode = "track"
+        self.draw_bar.stop()
         self.bars.set_visible_child_name("track")
         points = [(p.latitude, p.longitude) for p in track.points]
         self.map.show_path(points)
@@ -180,7 +164,7 @@ class MapPage(Adw.NavigationPage):
         if self.simulation.playback is not None:
             self.simulation.stop()
         self.mode = "point"
-        self.drawn = []
+        self.draw_bar.stop()
         self.map.show_path([])
         self.bars.set_visible_child_name("point")
         point = self.point()
@@ -195,41 +179,11 @@ class MapPage(Adw.NavigationPage):
     def start_drawing(self):
         self.close_track()
         self.mode = "draw"
-        self.drawn = []
         self.bars.set_visible_child_name("draw")
-        self.map.point.set_visible(False)
-        self._draw_refresh()
+        self.draw_bar.start()
 
     def stop_drawing(self):
         self.close_track()
-
-    def _draw_undo(self):
-        if self.drawn:
-            self.drawn.pop()
-        self._draw_refresh()
-
-    def _draw_refresh(self):
-        self.map.show_path(self.drawn)
-        if self.drawn:
-            self.map.show_point(*self.drawn[-1])
-        else:
-            self.map.point.set_visible(False)
-        self.draw_save.set_sensitive(len(self.drawn) >= 2)
-        count = len(self.drawn)
-        self.status.set_label(
-            "Tap the map to add points along the route" if count == 0 else
-            f"{count} point{'s' if count != 1 else ''} · tap to add more")
-
-    def _draw_save(self):
-        from mirage.dialogs import route_name_dialog
-        points = [gpx.Point(lat, lon) for lat, lon in self.drawn]
-
-        def save(name):
-            track = gpx.Track(name, points)
-            track_id = self.window.tracks.add(track)
-            self.window.toast(f"“{name}” saved")
-            self.select_track(track_id, track)
-        route_name_dialog(save).present(self.window)
 
     def resume(self):
         """A new window while the simulation runs in the background:
@@ -247,6 +201,7 @@ class MapPage(Adw.NavigationPage):
         """The window is gone; the simulation may keep running."""
         self.simulation.disconnect(self._handler)
         self.playback_bar.detach()
+        self.draw_bar.stop()
         if self._location is not None:
             self._location.stop()
             # A portal start still pending may answer later.
@@ -330,7 +285,7 @@ class MapPage(Adw.NavigationPage):
             self.playback_bar.refresh()
             return
         if self.mode == "draw":
-            self._draw_refresh()
+            self.draw_bar.refresh()
             return
         self.start.set_label("Stop" if running else "Start")
         self.start.set_sensitive(running or point is not None)

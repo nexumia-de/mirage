@@ -1,6 +1,7 @@
 # Directory Update Log
 
 ## 2026-12-22
+* **Creation**: [Routes along roads](routing.md) and the decision [Follow roads with the FOSSGIS OSRM server](decisions/routing-service.md) (#19): Follow Roads in the draw bar sends the tapped points to `routing.openstreetmap.de` and shows and saves the way by car, by bike or on foot (`mirage/routing.py`); the draw bar moved from `mirage/map_page.py` to `mirage/draw_bar.py`. [Design](design.md) (the bar, two limits at 360 px), [dependencies](dependencies.md), [dev environment](dev-environment.md) and the README's privacy section say so. Tested against a local stand-in, not the real server.
 * **Update**: the toolkit pin (manifest, submodule `toolkit/`, reusable workflows, pre-commit hooks) is `v0.15.0` (`8ce45ad`, was `v0.14.0`), pull request #57: the Flatpak build cache is keyed on the resolved manifest (toolkit #134); the other changes (downloads, image cache, connection form) are in modules Mirage does not use. No call changed.
 * **Update**: Second review of #43: opening Preferences tries the gpsd port again, so "in use" goes away once the other gpsd has stopped (before, only the switch or the next Start did); a test opens a settings file saved before the gpsd switch. [gpsd emulation](gpsd.md).
 

@@ -8,8 +8,8 @@ and the desktop: give the apps on your device a position you choose, a
 fixed place picked on a map or a GPX track played back at the speed you
 set, to test maps and turn-by-turn navigation without going outside.
 
-Status: a fixed position and tracks work (GPX and NMEA log import, drawn routes,
-playback at a set speed or in real time, noise and signal loss, command
+Status: a fixed position and tracks work (GPX and NMEA log import, drawn routes
+that can follow roads, playback at a set speed or in real time, noise and signal loss, command
 line control); confirmed on the phone step by step. Plan:
 [milestones](https://github.com/nexumia-de/mirage/milestones),
 [docs/roadmap.md](docs/roadmap.md).
@@ -36,7 +36,10 @@ undoes it. Why it works this way: [docs/geoclue.md](docs/geoclue.md).
 ## Privacy
 
 Positions and saved places stay on the device. The map loads tiles
-from OpenStreetMap, which sees the area you look at; nothing else is
+from OpenStreetMap, which sees the area you look at. If you tap Follow
+Roads while drawing a route, the points you tapped are sent to
+`routing.openstreetmap.de`, the routing server of the OpenStreetMap
+association FOSSGIS; without that tap they are not. Nothing else is
 sent anywhere. For apps that read gpsd, the simulated position is
 served on this device only (localhost port 2947), which Preferences
 can turn off.
