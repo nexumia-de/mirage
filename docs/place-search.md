@@ -38,7 +38,8 @@ search service, when the user presses Enter.
 # Privacy
 
 The search text goes to the Nominatim server, nothing else: no position,
-no saved place. The switch file is a plain download from GitHub. Without
+no saved place. The switch file is a plain download from GitHub, right
+before a search, once a day or an hour after a failed try. Without
 a search neither is contacted. The log never contains the text.
 
 # Tests
