@@ -3,7 +3,7 @@ type: Playbook
 title: Development environment
 description: Commands that work in the cloud container, the Python that has PyGObject, and the hosts the work needs.
 tags: [development, tests, hosts]
-generated: { by: claude-code/2.1.333, at: 2026-12-01T07:30:00Z }
+generated: { by: claude-code/2.1.357, at: 2026-12-23T08:29:00Z }
 ---
 
 # Setup
@@ -28,14 +28,24 @@ scripts/check.sh
 
 The test job's command, to run before every push: installs missing
 packages, fetches phosh-toolkit at the commit the manifest pins into
-`.phosh-toolkit/`, validates the metadata and runs the tests in a D-Bus
-session of their own. Arguments go to pytest
-(`scripts/check.sh tests/test_ui.py`). Shared description:
+`.phosh-toolkit/`, validates the metadata and runs the tests. Arguments
+go to pytest (`scripts/check.sh tests/test_ui.py`). Shared description:
 [check command](../../phosh-toolkit/docs/check-command.md).
 
-A plain `xvfb-run -a /usr/bin/python3.12 -m pytest` takes the shared
-package from the sibling checkout instead (`tests/conftest.py`), to try
-a toolkit change before it is released.
+The tests run through the pinned toolkit's `scripts/test-session.sh`: a
+session bus, a virtual display and an empty `XDG_RUNTIME_DIR` of their
+own. Do not call `dbus-run-session` alone inside a desktop or Phosh
+session: a document portal started by the tests then works on the user's
+own mount, and Flatpak apps stop starting
+([why](../../phosh-toolkit/docs/check-command.md#the-session-of-the-tests)).
+
+To try a toolkit change before it is released, leave `PYTHONPATH` unset;
+the shared package then comes from the sibling checkout
+(`tests/conftest.py`):
+
+```sh
+../phosh-toolkit/scripts/test-session.sh /usr/bin/python3.12 -m pytest
+```
 
 # Hosts
 
