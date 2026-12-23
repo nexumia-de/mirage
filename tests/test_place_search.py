@@ -1,6 +1,7 @@
 """Place search from the map, through the real window and the toolkit's
 dialog, with a stand-in for Nominatim (docs/place-search.md)."""
 import os
+from urllib.error import HTTPError
 
 import pytest
 
@@ -112,6 +113,25 @@ def test_one_dialog_at_a_time(window):
     window.activate_action("win.search", None)
     assert window.get_visible_dialog() is first
     assert window.get_dialogs().get_n_items() == 1
+
+
+def test_a_failed_search_logs_the_cause_without_the_text(
+        window, monkeypatch, caplog):
+    from phosh_toolkit.testing import run_until
+
+    from mirage import geocoder
+
+    def search(query):
+        raise HTTPError(f"https://example.org/search?q={query}", 503,
+                        f"no answer for {query}", None, None)
+    monkeypatch.setattr(geocoder.GEOCODER, "search", search)
+    window.activate_action("win.search", None)
+    dialog = window.get_visible_dialog()
+    dialog.entry.set_text("Freiburg")
+    dialog.entry.emit("activate")
+    run_until(lambda: caplog.records)
+    assert "search failed: HTTPError 503" in caplog.text
+    assert "Freiburg" not in caplog.text
 
 
 def test_the_button_is_large_and_named():
