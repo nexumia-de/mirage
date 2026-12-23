@@ -1,1 +1,1 @@
-Recorded drives play back with the signal loss and accuracy they were recorded with; Recorded Signal in Preferences turns this off.
+Recorded drives play back with their recorded signal loss and accuracy; Recorded Signal in Preferences turns this off.

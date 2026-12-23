@@ -30,6 +30,9 @@ def app(tmp_path_factory):
     host_setup.SOCKET_PATH = str(tmp_path_factory.mktemp("sock") / "nmea.sock")
     application = Application()
     application.register(None)
+    # Not the developer's own file: an activation writes it.
+    application.whats_new.store.path = \
+        tmp_path_factory.mktemp("data") / "whats-new.json"
     # Any free port: a gpsd on the machine keeps 2947.
     application.simulation.gpsd.port = 0
     Adw.init()

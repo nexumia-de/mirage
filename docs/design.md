@@ -4,7 +4,7 @@ title: Visual design
 description: Stock libadwaita with Mirage's desert-amber accent, why amber, the screens at 360 px and on the desktop, the map markers.
 tags: [design, accent, adaptive, libadwaita]
 resource: ../mirage/style.css
-generated: { by: claude-code/2.1.333, at: 2026-12-01T07:30:00Z }
+generated: { by: claude-code/2.1.357, at: 2026-12-23T10:01:00Z }
 sources:
   - id: accents
     resource: ../../phosh-toolkit/docs/decisions/app-accent-colours.md
@@ -51,6 +51,16 @@ Start. The search is the toolkit's dialog, a bottom sheet on the phone
 ([place search](place-search.md)).
 
 Header bar: Saved Places and Tracks (start), main menu with Host Setup (end).
+
+After an update that brought a feature, the first start shows the toast
+"Updated to 1.2" with the button What's New for 10 seconds. It opens the
+notes of the missed releases, as does What's New in the main menu above
+About, which lists the last five when none is new. The rules are the
+toolkit's (`whats_new` in phosh-toolkit's `docs/shared-connection.md`,
+"After an update"); the last version seen is in `whats-new.json` in the
+folder `de.nexumia.Mirage` of the data directory. `mirage --stop` opens
+no window and leaves the toast for the next start with one.
+
 Zoom by pinch or scroll; the zoom buttons are hidden because they would
 sit under the banner.
 
