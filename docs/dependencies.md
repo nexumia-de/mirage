@@ -3,14 +3,14 @@ type: Reference
 title: Bundled dependencies
 description: Every module the Flatpak bundles (phosh-toolkit's package, libshumate, protobuf-c) with pinned version, licence and licence files; everything else comes from the GNOME runtime.
 tags: [dependencies, licensing, flatpak]
-generated: { by: claude-code/2.1.357, at: 2026-12-23T10:01:00Z }
+generated: { by: claude-code/2.1.357, at: 2026-12-23T15:25:00Z }
 sources:
   - id: toolkit
-    resource: https://github.com/nexumia-de/phosh-toolkit/tree/v0.21.0
-    title: phosh-toolkit v0.21.0 (LICENSE)
+    resource: https://github.com/nexumia-de/phosh-toolkit/tree/v0.22.0
+    title: phosh-toolkit v0.22.0 (LICENSE)
   - id: shumate
-    resource: https://github.com/nexumia-de/phosh-toolkit/blob/v0.21.0/flatpak/libshumate.yml
-    title: phosh-toolkit v0.21.0 flatpak/libshumate.yml (licences named there)
+    resource: https://github.com/nexumia-de/phosh-toolkit/blob/v0.22.0/flatpak/libshumate.yml
+    title: phosh-toolkit v0.22.0 flatpak/libshumate.yml (licences named there)
 ---
 
 # Rules
@@ -24,8 +24,8 @@ installs no licence files.
 
 | Module | Version | Licence | Licence files | Updates |
 |---|---|---|---|---|
-| `phosh-toolkit` | 0.21.0 (`f4227c0`) | GPL-3.0-or-later[^toolkit] | `LICENSE` → `/app/share/licenses/<app id>/phosh-toolkit/` | update check (git tags) |
-| `libshumate` | 1.7.1 (from `toolkit/flatpak/libshumate.yml` at v0.21.0) | LGPL-2.1-or-later[^shumate] | `COPYING` → `/app/share/licenses/<app id>/libshumate/` | toolkit's update check |
+| `phosh-toolkit` | 0.22.0 (`9d6051d`) | GPL-3.0-or-later[^toolkit] | `LICENSE` → `/app/share/licenses/<app id>/phosh-toolkit/` | update check (git tags) |
+| `libshumate` | 1.7.1 (from `toolkit/flatpak/libshumate.yml` at v0.22.0) | LGPL-2.1-or-later[^shumate] | `COPYING` → `/app/share/licenses/<app id>/libshumate/` | toolkit's update check |
 | `protobuf-c` | 1.5.2 (nested in libshumate) | BSD-2-Clause[^shumate] | `LICENSE` → `/app/share/licenses/<app id>/protobuf-c/` | toolkit's update check |
 | `mirage` | this repository | AGPL-3.0-or-later | installed by the Flatpak workflow | – |
 
