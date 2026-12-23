@@ -32,7 +32,8 @@ class PlacesPage(Adw.NavigationPage):
         for row in self._rows:
             self.group.remove(row)
         self._rows = []
-        items = self.store.load().items
+        # What the rows show; the saved list may change without them.
+        self._items = items = self.store.load().items
         for index, item in enumerate(items):
             row = Adw.ActionRow(
                 title=item["name"], activatable=True,
@@ -55,8 +56,11 @@ class PlacesPage(Adw.NavigationPage):
         self.window.nav.pop()
 
     def _on_delete(self, _button, index):
-        item = self.store.remove(index)
+        item = self._items[index]
+        index = self.store.remove(item, index)
         self.refresh()
+        if index is None:
+            return              # already gone
         toast = Adw.Toast(title=f"“{item['name']}” deleted",
                           button_label="Undo")
         toast.connect("button-clicked", self._on_undo, item, index)
@@ -64,4 +68,4 @@ class PlacesPage(Adw.NavigationPage):
 
     def _on_undo(self, _toast, item, index):
         self.store.add(item, index)
-        self.refresh()
+        self.window.refresh_page("places")

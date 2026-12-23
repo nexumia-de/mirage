@@ -29,7 +29,8 @@ Each line is a GitHub issue; the [roadmap](roadmap.md) has the goals.
   the one command with a copy button, check again.
 - Check what apps see: GeoClue's position through the location portal
   (`phosh_toolkit.location`) next to the simulated one.
-- Saved places with Undo on delete.
+- Saved places with Undo on delete. Undo also refreshes a page that was
+  closed and opened again; Delete goes by the place, not its position.
 - Place search by name or address ([place search](place-search.md)).
 
 # M2 – Tracks for navigation tests
