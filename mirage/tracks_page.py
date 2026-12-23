@@ -81,7 +81,8 @@ class TracksPage(Adw.NavigationPage):
     def _on_delete(self, _button, track_id):
         track = self.store.remove(track_id)
         self.refresh()
-        toast = Adw.Toast(title=f"“{track.name}” deleted", button_label="Undo")
+        toast = Adw.Toast(title=f"“{track.name}” deleted",
+                          button_label="Undo", use_markup=False)
         toast.connect("button-clicked", self._on_undo, track, track_id)
         self.window.toasts.add_toast(toast)
 
