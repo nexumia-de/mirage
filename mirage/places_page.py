@@ -1,5 +1,6 @@
 """Saved places: tap one to simulate it, delete with Undo."""
 from gi.repository import Adw, Gtk
+from phosh_toolkit import closing
 
 from mirage import coordinates
 
@@ -26,6 +27,8 @@ class PlacesPage(Adw.NavigationPage):
         self.refresh()
 
     def refresh(self):
+        if closing.closed(self):
+            return              # Undo in a toast that outlived the page
         for row in self._rows:
             self.group.remove(row)
         self._rows = []

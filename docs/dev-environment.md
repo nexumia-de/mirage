@@ -1,9 +1,9 @@
 ---
 type: Playbook
 title: Development environment
-description: Commands that work in the cloud container, the Python that has PyGObject, and the hosts the work needs.
+description: Commands that work in the cloud container, the Python that has PyGObject, what a new page or dialog has to observe when it closes, and the hosts the work needs.
 tags: [development, tests, hosts]
-generated: { by: claude-code/2.1.357, at: 2026-12-23T08:29:00Z }
+generated: { by: claude-code/2.1.357, at: 2026-12-23T15:25:00Z }
 ---
 
 # Setup
@@ -46,6 +46,15 @@ the shared package then comes from the sibling checkout
 ```sh
 ../phosh-toolkit/scripts/test-session.sh /usr/bin/python3.12 -m pytest
 ```
+
+# Closed pages and dialogs
+
+The window empties each page and dialog of the app once it is closed
+(toolkit `closing`), or they would stay in memory until the app quits
+([why](../../phosh-toolkit/docs/closed-pages.md)). What answers later
+(Undo in a toast, a file chooser, a worker) asks `closing.closed(self)`
+before it touches the page's widgets. A new page or dialog gets a line
+in `tests/test_closed_pages_ui.py`.
 
 # Hosts
 

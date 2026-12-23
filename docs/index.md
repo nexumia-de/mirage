@@ -27,7 +27,7 @@ Change history: one file per entry in [log.d/](log.d/), entries until
 
 # Development
 
-* [Development environment](dev-environment.md) - The check command, commands that work in the cloud container, Python version, hosts.
+* [Development environment](dev-environment.md) - The check command, commands that work in the cloud container, Python version, what a new page or dialog has to observe when it closes, hosts.
 * [Bundled dependencies](dependencies.md) - phosh-toolkit's package, libshumate and protobuf-c in the Flatpak, with licences and licence files.
 * [Owner checks](owner-checks.md) - What only the owner can do (phone, secrets, other repositories).
 
