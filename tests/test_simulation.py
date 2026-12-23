@@ -71,10 +71,23 @@ def test_places_add_remove_and_undo_in_place():
     store = places.Store()
     store.add(places.place("A", 1.0, 2.0))
     store.add(places.place("B", 3.0, 4.0))
-    removed = store.remove(0)
+    a = places.place("A", 1.0, 2.0)
+    assert store.remove(a, 0) == 0
     assert [p["name"] for p in store.load().items] == ["B"]
-    store.add(removed, 0)
+    store.add(a, 0)
     assert [p["name"] for p in store.load().items] == ["A", "B"]
+
+
+def test_places_remove_goes_by_the_place_not_an_outdated_index():
+    store = places.Store()
+    a, b = places.place("A", 1.0, 2.0), places.place("B", 3.0, 4.0)
+    for item in (a, b, a):
+        store.add(item)
+    assert store.remove(a, 2) == 2          # of equal ones the one there
+    assert store.load().items == [a, b]
+    assert store.remove(b, 0) == 1
+    assert store.remove(b, 0) is None
+    assert store.load().items == [a]
 
 
 def test_track_plays_through_the_feeder_each_tick(simulation):

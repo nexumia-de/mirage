@@ -31,9 +31,15 @@ class Store(JsonStore):
         self.save(places)
         return index
 
-    def remove(self, index):
-        """Returns the removed place."""
+    def remove(self, item, index):
+        """Remove `item`, which was at `index` when the caller read the
+        list; of equal places the one there. Returns the index it had
+        (for Undo), None if it is already gone."""
         places = self.load()
-        item = places.items.pop(index)
+        if places.items[index:index + 1] != [item]:
+            if item not in places.items:
+                return None
+            index = places.items.index(item)
+        del places.items[index]
         self.save(places)
-        return item
+        return index
