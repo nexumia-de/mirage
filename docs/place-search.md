@@ -40,13 +40,15 @@ search service, when the user presses Enter.
 The search text goes to the Nominatim server, nothing else: no position,
 no saved place. The switch file is a plain download from GitHub, right
 before a search, once a day or an hour after a failed try. Without
-a search neither is contacted. The log never contains the text.
+a search neither is contacted. A failed search logs a warning with its
+cause, error types and HTTP status only; the log never contains the text.
 
 # Tests
 
 `tests/test_place_search.py` drives the real window and dialog against a
 stand-in for the geocoder: each mode above, a search from another page,
-the button, the zoom saved with a found place. `tests/test_geocoder.py`
+the button, the zoom saved with a found place, and the warning of a
+failed search without the text. `tests/test_geocoder.py`
 needs no display: the switch file, its address and the `off` override.
 The requests, the switch and the error texts are tested in the toolkit. Not covered: the on-screen keyboard's Enter
 on a phone.
