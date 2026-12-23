@@ -4,11 +4,15 @@ the tapped points and, once the user asked for it, the way along roads
 between them (docs/routing.md)."""
 from gi.repository import Gio, GLib, Gtk
 from phosh_toolkit import tasks
+from phosh_toolkit.widgets import weakly
 
 from mirage import gpx, routing
 
 
 class DrawBar(Gtk.Box):
+    """Its own widgets and actions call it with weakly(), or it would hold
+    itself and the closed window (phosh-toolkit docs/closed-pages.md)."""
+
     def __init__(self, page):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=12,
                          margin_top=8, margin_bottom=12, margin_start=12,
@@ -29,7 +33,7 @@ class DrawBar(Gtk.Box):
         self.undo.update_property([Gtk.AccessibleProperty.LABEL],
                                   ["Remove Last Point"])
         self.undo.set_size_request(48, 48)
-        self.undo.connect("clicked", lambda *_: self.remove_last())
+        self.undo.connect("clicked", weakly(self.remove_last))
         self.follow = Gtk.MenuButton(label="Follow Roads", hexpand=True,
                                      menu_model=self._menu(),
                                      direction=Gtk.ArrowType.UP,
@@ -37,12 +41,12 @@ class DrawBar(Gtk.Box):
         self.follow.set_size_request(-1, 48)
         cancel = Gtk.Button(label="Cancel", css_classes=["mirage-bar-button"],
                             valign=Gtk.Align.CENTER)
-        cancel.connect("clicked", lambda *_: self.page.stop_drawing())
+        cancel.connect("clicked", weakly(self._on_cancel))
         self.save = Gtk.Button(label="Save Route", hexpand=True,
                                css_classes=["suggested-action",
                                             "mirage-bar-button"],
                                valign=Gtk.Align.CENTER)
-        self.save.connect("clicked", lambda *_: self.save_route())
+        self.save.connect("clicked", weakly(self.save_route))
         for widgets in ((self.undo, self.follow), (cancel, self.save)):
             row = Gtk.Box(spacing=12)
             for widget in widgets:
@@ -52,13 +56,11 @@ class DrawBar(Gtk.Box):
         actions = Gio.SimpleActionGroup()
         follow = self.follow_action = Gio.SimpleAction.new(
             "follow-roads", GLib.VariantType("s"))
-        follow.connect("activate",
-                       lambda _a, value: self.follow_roads(value.get_string()))
+        follow.connect("activate", weakly(self._on_follow))
         self.straight = Gio.SimpleAction.new("straight-lines", None)
-        self.straight.connect("activate", lambda *_: self.straight_lines())
+        self.straight.connect("activate", weakly(self.straight_lines))
         fix = Gio.SimpleAction.new("fix-the-map", None)
-        fix.connect("activate", lambda *_: Gtk.UriLauncher.new(
-            routing.FIX_THE_MAP_URL).launch(self.window, None, None))
+        fix.connect("activate", weakly(self._on_fix_the_map))
         for action in (follow, self.straight, fix):
             actions.add_action(action)
         self.insert_action_group("draw", actions)
@@ -80,6 +82,16 @@ class DrawBar(Gtk.Box):
         menu.append_section("OpenStreetMap Data", about)
         return menu
 
+    def _on_cancel(self, _button):
+        self.page.stop_drawing()
+
+    def _on_follow(self, _action, profile):
+        self.follow_roads(profile.get_string())
+
+    def _on_fix_the_map(self, *_):
+        Gtk.UriLauncher.new(routing.FIX_THE_MAP_URL).launch(
+            self.window, None, None)
+
     # The points
 
     def start(self):
@@ -97,7 +109,7 @@ class DrawBar(Gtk.Box):
         self._change([*self.points, (latitude, longitude)])
         self.refresh()
 
-    def remove_last(self):
+    def remove_last(self, *_):
         if self.points:
             self._change(self.points[:-1])
         self.refresh()
@@ -139,7 +151,7 @@ class DrawBar(Gtk.Box):
                   cancellable)
         self.refresh()
 
-    def straight_lines(self):
+    def straight_lines(self, *_):
         self._cancel_request()
         self.route, self.profile, self._outdated = None, None, False
         self.refresh()
@@ -183,7 +195,7 @@ class DrawBar(Gtk.Box):
             return f"{text} · back to straight lines"
         return f"{text} · tap to add more"
 
-    def save_route(self):
+    def save_route(self, *_):
         from mirage.dialogs import route_name_dialog
         points = [gpx.Point(lat, lon) for lat, lon in self.path()]
 

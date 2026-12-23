@@ -1,12 +1,9 @@
 """Closed pages and dialogs are freed (#77): each is opened, closed as
 the user does, and then nothing may hold it. What this does not show:
 the memory of a phone, and the report dialog, which asks the keyring.
-Needs a display."""
-import gc
+Needs a display. Closed windows: test_closed_windows_ui.py."""
 import os
-import time
 import weakref
-from collections import Counter
 
 import pytest
 
@@ -19,37 +16,14 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from phosh_toolkit import closing  # noqa: E402
 
-from ui import iterate  # noqa: E402
+from ui import DIALOGS, LINE, left, run_until, wait  # noqa: E402
 
 from mirage import gpx  # noqa: E402
 from mirage.places import place  # noqa: E402
 
 TIMES = 3
-LINE = [(52.5, 13.4), (52.6, 13.5)]
 SAVED = {"places": lambda w: w.places.load().items,
          "tracks": lambda w: w.tracks.list()}
-
-
-def run_until(condition, seconds=10):
-    end = time.monotonic() + seconds
-    while not condition() and time.monotonic() < end:
-        iterate()
-        time.sleep(0.01)
-    assert condition()
-
-
-def wait(seconds):
-    end = time.monotonic() + seconds
-    run_until(lambda: time.monotonic() > end, seconds + 1)
-
-
-def left(refs):
-    """The types of what is still there after a while."""
-    end = time.monotonic() + 5
-    while any(ref() for ref in refs) and time.monotonic() < end:
-        wait(0.05)
-        gc.collect()
-    return Counter(type(ref()).__name__ for ref in refs if ref() is not None)
 
 
 @pytest.fixture
@@ -74,26 +48,6 @@ def test_a_closed_page_is_freed(filled, name):
         run_until(lambda: page.get_parent() is None)
         del page
     assert not left(refs)
-
-
-def draw_and_save(window):
-    window.map_page.start_drawing()
-    for point in LINE:
-        window.map_page.draw_bar.add(*point)
-    window.map_page.draw_bar.save_route()
-
-
-DIALOGS = {
-    "coordinates": lambda w: w.activate_action("win.enter-coordinates", None),
-    "place": lambda w: w.activate_action("win.save-place", None),
-    "route": draw_and_save,
-    "search": lambda w: w.activate_action("win.search", None),
-    "preferences": lambda w: w.get_application().activate_action(
-        "preferences", None),
-    "whats-new": lambda w: w.get_application().activate_action(
-        "whats-new", None),
-    "about": lambda w: w.get_application().activate_action("about", None),
-}
 
 
 @pytest.mark.parametrize("name", DIALOGS)

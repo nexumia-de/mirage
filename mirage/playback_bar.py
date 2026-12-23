@@ -2,6 +2,7 @@
 track is selected: name and Close, progress with seek and time, speed,
 loop, Play/Pause and Stop."""
 from gi.repository import GLib, Gtk, Pango
+from phosh_toolkit.widgets import weakly
 
 from mirage import host_setup
 from mirage import playback as pb
@@ -16,6 +17,9 @@ def _icon_button(icon, label, **props):
 
 
 class PlaybackBar(Gtk.Box):
+    """Its own widgets call it with weakly(), or it would hold itself and
+    the closed window (phosh-toolkit docs/closed-pages.md)."""
+
     def __init__(self, page):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=6,
                          margin_top=8, margin_bottom=12, margin_start=12,
@@ -32,7 +36,7 @@ class PlaybackBar(Gtk.Box):
                               css_classes=["heading"])
         close = _icon_button("window-close-symbolic", "Close Track",
                              css_classes=["flat", "circular"])
-        close.connect("clicked", lambda *_: self.page.close_track())
+        close.connect("clicked", weakly(self._on_close))
         top = Gtk.Box(spacing=6)
         top.append(self.name)
         top.append(close)
@@ -43,7 +47,7 @@ class PlaybackBar(Gtk.Box):
                                                          page_increment=0.1))
         self.scale.update_property([Gtk.AccessibleProperty.LABEL],
                                    ["Position on the track"])
-        self.scale.connect("value-changed", self._on_seek)
+        self.scale.connect("value-changed", weakly(self._on_seek))
         self.time = Gtk.Label(css_classes=["caption", "numeric", "dimmed"])
         middle = Gtk.Box(spacing=6)
         middle.append(self.scale)
@@ -52,20 +56,21 @@ class PlaybackBar(Gtk.Box):
         self.speed = Gtk.DropDown(valign=Gtk.Align.CENTER,
                                   tooltip_text="Speed")
         self.speed.update_property([Gtk.AccessibleProperty.LABEL], ["Speed"])
-        self.speed.connect("notify::selected", self._on_speed)
+        self.speed.connect("notify::selected", weakly(self._on_speed))
         self.loop = Gtk.ToggleButton(icon_name="media-playlist-repeat-symbolic",
                                      tooltip_text="Loop",
                                      valign=Gtk.Align.CENTER,
                                      active=self.window.settings.loop)
         self.loop.update_property([Gtk.AccessibleProperty.LABEL], ["Loop"])
         self.loop.set_size_request(48, 48)
-        self.loop.connect("toggled", self._on_loop)
+        self._loop_handler = self.loop.connect("toggled",
+                                               weakly(self._on_loop))
         self.play = Gtk.Button(css_classes=["suggested-action", "mirage-bar-button"],
                                hexpand=True)
-        self.play.connect("clicked", self._on_play)
+        self.play.connect("clicked", weakly(self._on_play))
         self.stop = _icon_button("media-playback-stop-symbolic", "Stop",
                                  css_classes=["circular", "destructive-action"])
-        self.stop.connect("clicked", lambda *_: self.simulation.stop())
+        self.stop.connect("clicked", weakly(self._on_stop))
         bottom = Gtk.Box(spacing=8)
         for widget in (self.speed, self.loop, self.play, self.stop):
             bottom.append(widget)
@@ -91,9 +96,9 @@ class PlaybackBar(Gtk.Box):
                 self.speed.set_selected(position)
                 break
         self._updating = False
-        self.loop.handler_block_by_func(self._on_loop)
+        self.loop.handler_block(self._loop_handler)
         self.loop.set_active(playback.loop)
-        self.loop.handler_unblock_by_func(self._on_loop)
+        self.loop.handler_unblock(self._loop_handler)
         self.refresh()
 
     def detach(self):
@@ -141,6 +146,12 @@ class PlaybackBar(Gtk.Box):
                 and self.simulation.playback is self.playback)
 
     # Controls
+
+    def _on_close(self, _button):
+        self.page.close_track()
+
+    def _on_stop(self, _button):
+        self.simulation.stop()
 
     def _on_play(self, _button):
         if self.mine():

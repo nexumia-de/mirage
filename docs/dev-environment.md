@@ -1,9 +1,9 @@
 ---
 type: Playbook
 title: Development environment
-description: Commands that work in the cloud container, the Python that has PyGObject, what a new page or dialog has to observe when it closes, and the hosts the work needs.
+description: Commands that work in the cloud container, the Python that has PyGObject, what a new page, dialog or widget has to observe when it or the window closes, and the hosts the work needs.
 tags: [development, tests, hosts]
-generated: { by: claude-code/2.1.357, at: 2026-12-23T15:25:00Z }
+generated: { by: claude-code/2.1.357, at: 2026-12-23T20:06:00Z }
 ---
 
 # Setup
@@ -55,6 +55,22 @@ The window empties each page and dialog of the app once it is closed
 (Undo in a toast, a file chooser, a worker) asks `closing.closed(self)`
 before it touches the page's widgets. A new page or dialog gets a line
 in `tests/test_closed_pages_ui.py`.
+
+A closed window is emptied the same way (`free_window()`), because the
+app runs on without one while it simulates. For that:
+
+- What outlives the window (the simulation, the location watch) lets go
+  of the map page in the window's `unrealize` (`MapPage.detach()`), not
+  in `destroy`, which never comes while something still holds the window.
+- A widget of the app that its own children, gestures or actions call
+  (`PlaybackBar`, `DrawBar`, `MapView`) connects them with the toolkit's
+  `widgets.weakly()`; otherwise it holds itself, and with it the page and
+  the window.
+- `Window.toast()` and `Window.refresh_page()` do nothing once the window
+  is closed; what an import or Undo saves is saved all the same.
+
+`tests/test_closed_windows_ui.py` closes windows in each state; a new
+page or dialog gets a line in its `USES` too.
 
 # Hosts
 

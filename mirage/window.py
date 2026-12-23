@@ -35,10 +35,14 @@ class Window(Adw.ApplicationWindow):
         self.nav.replace([self.map_page])
         # Closed pages and dialogs lose their content; late answers ask
         # closing.closed() (phosh-toolkit docs/closed-pages.md).
-        closing.Closer("mirage").follow(self, self.nav)
+        closer = closing.Closer("mirage")
+        closer.follow(self, self.nav)
         # The simulation outlives the window (it runs on in the
-        # background); stop updating widgets that are gone.
-        self.connect("destroy", lambda *_: self.map_page.detach())
+        # background): the closed window is emptied too, and its map page
+        # stops listening. Not in "destroy", which GTK 4 emits only when
+        # nothing holds the window any more.
+        closer.free_window(self)
+        self.connect("unrealize", lambda *_: self.map_page.detach())
 
     def menu_model(self):
         menu = Gio.Menu()
@@ -94,12 +98,16 @@ class Window(Adw.ApplicationWindow):
         """After Undo or an import changed a list: refresh the page that
         shows it now, if any. It need not be the page the change came
         from, which may have been closed and opened again."""
+        if closing.closed(self):
+            return              # an import that outlived the window
         for page in self.nav.get_navigation_stack():
             if page.get_tag() == tag:
                 page.refresh()
 
     def toast(self, title):
         """`title` is plain text: it may hold a name or a file's name."""
+        if closing.closed(self):
+            return              # nobody would see it
         self.toasts.add_toast(Adw.Toast(title=title, use_markup=False))
 
     def save_settings(self):
