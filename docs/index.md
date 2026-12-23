@@ -7,7 +7,8 @@ okf_version: "0.2"
 [Open Knowledge Format](https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md)
 (OKF v0.2) bundle of this app. Shared Phosh knowledge lives in
 [../../phosh-toolkit/docs/index.md](../../phosh-toolkit/docs/index.md).
-Change history is in [log.md](log.md).
+Change history: one file per entry in [log.d/](log.d/), entries until
+2026-12-22 in [log.md](log.md).
 
 # Plan
 
@@ -26,7 +27,7 @@ Change history is in [log.md](log.md).
 
 # Development
 
-* [Development environment](dev-environment.md) - Commands that work in the cloud container, Python version, hosts.
+* [Development environment](dev-environment.md) - The check command, commands that work in the cloud container, Python version, hosts.
 * [Bundled dependencies](dependencies.md) - phosh-toolkit's package, libshumate and protobuf-c in the Flatpak, with licences and licence files.
 * [Owner checks](owner-checks.md) - What only the owner can do (phone, secrets, other repositories).
 

@@ -8,23 +8,34 @@ generated: { by: claude-code/2.1.333, at: 2026-12-01T07:30:00Z }
 
 # Setup
 
-`bash ../phosh-toolkit/setup.sh` from the workspace. On Ubuntu 24.04
-`python3` may be newer than the Python PyGObject is built for; use
-`/usr/bin/python3.12`. The tests also need `gir1.2-soup-3.0` and
-`gir1.2-secret-1` (the feedback dialog), `gir1.2-shumate-1.0` (the
-map) and `gir1.2-xdp-1.0` with `gir1.2-xdpgtk4-1.0` (the location
-portal). Screenshots need `libgtk-4-bin` (Broadway). The gpsd tests
-run gpsd's own clients where installed: `python3-gps` (CI installs it)
-and `gpsd-clients` (`gpspipe`, `cgps`; [gpsd emulation](gpsd.md)).
+`scripts/check.sh` installs what the tests need: among others
+`gir1.2-soup-3.0` and `gir1.2-secret-1` (the feedback dialog),
+`gir1.2-shumate-1.0` (the map), `gir1.2-xdp-1.0` with
+`gir1.2-xdpgtk4-1.0` (the location portal) and `python3-gps`, one of
+gpsd's own clients. The test with `gpspipe` runs only where
+`gpsd-clients` is installed ([gpsd emulation](gpsd.md)).
+`bash ../phosh-toolkit/setup.sh` from the workspace adds the screenshot
+and build tools; screenshots need `libgtk-4-bin` (Broadway).
 
-# Tests
+On Ubuntu 24.04 `python3` may be newer than the Python PyGObject is
+built for; use `/usr/bin/python3.12`.
+
+# Check
 
 ```sh
-xvfb-run -a /usr/bin/python3.12 -m pytest -q
+scripts/check.sh
 ```
 
-From the source tree the shared package comes from the sibling checkout
-(`tests/conftest.py`, `PYTHONPATH=../phosh-toolkit/lib`).
+The test job's command, to run before every push: installs missing
+packages, fetches phosh-toolkit at the commit the manifest pins into
+`.phosh-toolkit/`, validates the metadata and runs the tests in a D-Bus
+session of their own. Arguments go to pytest
+(`scripts/check.sh tests/test_ui.py`). Shared description:
+[check command](../../phosh-toolkit/docs/check-command.md).
+
+A plain `xvfb-run -a /usr/bin/python3.12 -m pytest` takes the shared
+package from the sibling checkout instead (`tests/conftest.py`), to try
+a toolkit change before it is released.
 
 # Hosts
 
