@@ -7,11 +7,12 @@ from mirage import host_setup
 def test_conf_points_geoclue_at_the_socket():
     conf = configparser.ConfigParser()
     conf.read_string(host_setup.CONF)
-    assert conf["network-nmea"]["nmea-socket"] == host_setup.SOCKET_PATH
+    # Not SOCKET_PATH: the fixture `app` moves it for the whole session.
+    assert conf["network-nmea"]["nmea-socket"] \
+        == f"{host_setup.SOCKET_DIR}/nmea.sock"
     assert conf["network-nmea"]["enable"] == "true"
     # The modem GPS is a priority source too and would interleave.
     assert conf["modem-gps"]["enable"] == "false"
-    assert host_setup.SOCKET_PATH.startswith(host_setup.SOCKET_DIR + "/")
     assert not host_setup.SOCKET_DIR.startswith(("/home", "/run", "/tmp"))
 
 

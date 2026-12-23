@@ -2,6 +2,7 @@
 portal), draw a route on the map, and the saved tracks; tap one to play
 it, delete with Undo."""
 from gi.repository import Adw, Gio, GLib, Gtk
+from phosh_toolkit import closing
 
 from mirage import places, track_files
 from mirage import playback as pb
@@ -42,6 +43,8 @@ class TracksPage(Adw.NavigationPage):
         self.refresh()
 
     def refresh(self):
+        if closing.closed(self):
+            return              # a late Undo or file chooser
         for row in self._rows:
             self.group.remove(row)
         self._rows = []

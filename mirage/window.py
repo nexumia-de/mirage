@@ -2,6 +2,7 @@
 Its root is the map page; setup, saved places and tracks are pushed
 onto it."""
 from gi.repository import Adw, Gio, Gtk
+from phosh_toolkit import closing
 
 from mirage import NAME, coordinates, places, tracks
 
@@ -32,6 +33,9 @@ class Window(Adw.ApplicationWindow):
         from mirage.map_page import MapPage
         self.map_page = MapPage(self)
         self.nav.replace([self.map_page])
+        # Closed pages and dialogs lose their content; late answers ask
+        # closing.closed() (phosh-toolkit docs/closed-pages.md).
+        closing.Closer("mirage").follow(self, self.nav)
         # The simulation outlives the window (it runs on in the
         # background); stop updating widgets that are gone.
         self.connect("destroy", lambda *_: self.map_page.detach())
