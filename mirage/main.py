@@ -1,7 +1,7 @@
 """The application: actions, style sheet, the simulation (stopped on
 quit, Stop from its notification; it keeps the app running in the
-background after the window is closed), "Report a Problem…" and the
-About dialog."""
+background after the window is closed), "Report a Problem…", What's New
+after an update and the About dialog."""
 import logging
 import os
 from pathlib import Path
@@ -17,6 +17,11 @@ from mirage import (APP_ID, NAME, NIGHTLY, REPO, REPO_URL,  # noqa: E402
 
 log = logging.getLogger("mirage")
 
+# The release notes for a run from the source tree; the installed app
+# reads those of its own id (phosh_toolkit.release_notes.find).
+SOURCE_METAINFO = (Path(__file__).resolve().parent.parent / "data"
+                   / "de.nexumia.Mirage.metainfo.xml")
+
 
 class Application(Adw.Application):
     def __init__(self):
@@ -25,6 +30,7 @@ class Application(Adw.Application):
                          flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
         self.settings_store = None
         self.simulation = None
+        self.whats_new = None
         self.held = False
         for name, callback in (("about", self._on_about),
                                ("preferences", self._on_preferences),
@@ -61,7 +67,7 @@ class Application(Adw.Application):
         icons = Path(__file__).resolve().parent.parent / "data" / "icons"
         if icons.is_dir():
             Gtk.IconTheme.get_for_display(display).add_search_path(str(icons))
-        from phosh_toolkit import feedback, style
+        from phosh_toolkit import feedback, style, whats_new
 
         from mirage import settings
         from mirage.simulation import Simulation
@@ -75,6 +81,8 @@ class Application(Adw.Application):
         self.demo_reader = demo.start_reader()
         # "Report a Problem…" (phosh-toolkit docs/feedback.md).
         feedback.install(self, repo=REPO, app_name=NAME, version=VERSION_LABEL)
+        # What an update brought (phosh-toolkit docs/shared-connection.md).
+        self.whats_new = whats_new.install(self, source=SOURCE_METAINFO)
 
     def do_activate(self):
         from mirage.window import Window
@@ -89,8 +97,10 @@ class Application(Adw.Application):
             # exported handle, which exists only once it is realized.
             if self.simulation.running:
                 window.map_page.resume()
-            return
-        window.present()
+        else:
+            window.present()
+        # Shows its toast once, on the first start after an update.
+        self.whats_new.announce(window.toasts.add_toast)
 
     def do_command_line(self, command_line):
         from mirage import cli
@@ -215,7 +225,7 @@ class Application(Adw.Application):
         self.about_dialog().present(self._window())
 
     def about_dialog(self):
-        from phosh_toolkit import feedback
+        from phosh_toolkit import feedback, release_notes
         dialog = Adw.AboutDialog(
             application_name=NAME,
             application_icon=APP_ID,
@@ -228,6 +238,7 @@ class Application(Adw.Application):
                      "location and navigation apps.",
         )
         dialog.add_link("Support Development", SUPPORT_URL)
+        release_notes.add_to(dialog, APP_ID, SOURCE_METAINFO)
         return dialog
 
 

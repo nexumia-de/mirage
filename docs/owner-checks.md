@@ -41,6 +41,9 @@ named in the item.
   notification goes, Mirage quits and `/etc/geoclue/conf.d/90-mirage.conf`
   is gone. Start again, close, reopen Mirage from the app grid: it shows
   the running point (or track) with Stop.
+- [ ] #75: after the second update from now that brings a feature (the
+  first one only records the version), open the app: a toast "Updated to
+  …" with What's New shows once, and not on the next start.
 
 # Other repositories
 

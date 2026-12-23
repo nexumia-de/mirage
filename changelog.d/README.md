@@ -1,10 +1,10 @@
 # Changelog fragments
 
 Every pull request that changes something users notice adds one file
-here: `<slug>.<type>.md` with one sentence for users, in English, e.g.
-`day-view.feature.md`. Types: `feature` (new), `improvement`
-(better), `fix` (repaired). Blank lines separate several entries in one
-file.
+here: `<slug>.<type>.md` with one sentence for users (at most 120
+characters), in English, e.g. `day-view.feature.md`. Types: `feature`
+(new), `improvement` (better), `fix` (repaired). Blank lines separate
+several entries in one file.
 
 The release pull request collects them into the `<release>` of
 `data/de.nexumia.Mirage.metainfo.xml`, which GNOME Software, the About

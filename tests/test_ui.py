@@ -16,7 +16,7 @@ from gi.repository import Adw, GLib  # noqa: E402
 
 from ui import iterate, new_window  # noqa: E402
 
-from mirage import NAME, REPO, SUPPORT_URL  # noqa: E402
+from mirage import NAME, REPO, SUPPORT_URL, VERSION  # noqa: E402
 
 
 def test_map_page_is_the_root(window):
@@ -259,7 +259,7 @@ def test_menu_entries(app):
     actions = [model.get_item_attribute_value(i, "action").unpack()
                for i in range(model.get_n_items())]
     assert actions == ["win.setup", "app.preferences",
-                       "app.report-problem", "app.about"]
+                       "app.report-problem", "app.whats-new", "app.about"]
     assert app.lookup_action("report-problem") is not None
     window.destroy()
 
@@ -268,6 +268,8 @@ def test_about_dialog(app):
     dialog = app.about_dialog()
     assert dialog.get_application_name() == NAME
     assert REPO in dialog.get_issue_url()
+    assert dialog.get_release_notes_version() == VERSION
+    assert dialog.get_release_notes().startswith("<")
 
 
 def test_style_choice_is_saved(app):
