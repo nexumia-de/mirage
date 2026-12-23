@@ -68,12 +68,13 @@ git clone --recurse-submodules https://github.com/nexumia-de/mirage.git
 bash phosh-toolkit/setup.sh
 ```
 
-Run from the source tree and test:
+Run from the source tree and test (`scripts/check.sh` is the command CI
+runs, [details](docs/dev-environment.md#check)):
 
 ```sh
 cd mirage
 PYTHONPATH=../phosh-toolkit/lib python3 -m mirage
-xvfb-run -a python3 -m pytest
+scripts/check.sh
 ```
 
 Build and install the Flatpak:
