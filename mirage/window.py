@@ -91,7 +91,8 @@ class Window(Adw.ApplicationWindow):
         place_name_dialog(coordinates.format(*point), save).present(self)
 
     def toast(self, title):
-        self.toasts.add_toast(Adw.Toast(title=title))
+        """`title` is plain text: it may hold a name or a file's name."""
+        self.toasts.add_toast(Adw.Toast(title=title, use_markup=False))
 
     def save_settings(self):
         self.settings_store.save(self.settings)

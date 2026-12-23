@@ -61,6 +61,10 @@ toolkit's (`whats_new` in phosh-toolkit's `docs/shared-connection.md`,
 folder `de.nexumia.Mirage` of the data directory. `mirage --stop` opens
 no window and leaves the toast for the next start with one.
 
+Rows and toasts that show a name the user or a file gave (place, track,
+file) are plain text, `use_markup=False`: libadwaita reads their titles
+as markup otherwise and shows `Café & Bar` blank (issue #81).
+
 Zoom by pinch or scroll; the zoom buttons are hidden because they would
 sit under the banner.
 

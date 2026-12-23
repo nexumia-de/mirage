@@ -35,7 +35,7 @@ class PlacesPage(Adw.NavigationPage):
         items = self.store.load().items
         for index, item in enumerate(items):
             row = Adw.ActionRow(
-                title=item["name"], activatable=True,
+                title=item["name"], activatable=True, use_markup=False,
                 subtitle=coordinates.format(item["latitude"],
                                             item["longitude"]))
             row.connect("activated", self._on_activated, item)
@@ -58,7 +58,7 @@ class PlacesPage(Adw.NavigationPage):
         item = self.store.remove(index)
         self.refresh()
         toast = Adw.Toast(title=f"“{item['name']}” deleted",
-                          button_label="Undo")
+                          button_label="Undo", use_markup=False)
         toast.connect("button-clicked", self._on_undo, item, index)
         self.window.toasts.add_toast(toast)
 
