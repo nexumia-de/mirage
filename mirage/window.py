@@ -90,6 +90,14 @@ class Window(Adw.ApplicationWindow):
             self.toast(f"“{name}” saved")
         place_name_dialog(coordinates.format(*point), save).present(self)
 
+    def refresh_page(self, tag):
+        """After Undo or an import changed a list: refresh the page that
+        shows it now, if any. It need not be the page the change came
+        from, which may have been closed and opened again."""
+        for page in self.nav.get_navigation_stack():
+            if page.get_tag() == tag:
+                page.refresh()
+
     def toast(self, title):
         """`title` is plain text: it may hold a name or a file's name."""
         self.toasts.add_toast(Adw.Toast(title=title, use_markup=False))

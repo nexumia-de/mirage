@@ -88,7 +88,7 @@ class TracksPage(Adw.NavigationPage):
 
     def _on_undo(self, _toast, track, track_id):
         self.store.add(track, track_id)
-        self.refresh()
+        self.window.refresh_page("tracks")
 
     # Import
 
@@ -140,5 +140,6 @@ class TracksPage(Adw.NavigationPage):
             n = len(parsed.waypoints)
             parts.append(f"{n} place{'s' if n != 1 else ''}")
         self.window.toast("Imported " + " and ".join(parts))
-        self.refresh()
+        self.window.refresh_page("tracks")
+        self.window.refresh_page("places")
         return len(parsed.tracks)
