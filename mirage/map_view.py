@@ -8,6 +8,7 @@ import gi
 
 gi.require_version("Shumate", "1.0")
 from gi.repository import Adw, Gdk, GObject, Gtk, Shumate  # noqa: E402
+from phosh_toolkit.widgets import weakly  # noqa: E402
 
 from mirage import USER_AGENT  # noqa: E402
 
@@ -45,9 +46,10 @@ class MapView(Gtk.Box):
         self.point = self._marker(layer, "mirage-point", "Simulated position")
         self.reported = self._marker(layer, "mirage-reported",
                                      "Position apps get")
+        # weakly(): or the map holds itself and the closed window.
         click = Gtk.GestureClick()
-        click.connect("pressed", self._on_pressed)
-        click.connect("released", self._on_released)
+        click.connect("pressed", weakly(self._on_pressed))
+        click.connect("released", weakly(self._on_released))
         self.map.add_controller(click)
         self._press = None
 

@@ -213,8 +213,12 @@ class MapPage(Adw.NavigationPage):
         self.watch_reported()
 
     def detach(self):
-        """The window is gone; the simulation may keep running."""
+        """The window closes; the simulation may keep running and must
+        not hold the page."""
+        if self._handler is None:
+            return
         self.simulation.disconnect(self._handler)
+        self._handler = None
         self.playback_bar.detach()
         self.draw_bar.stop()
         if self._location is not None:
