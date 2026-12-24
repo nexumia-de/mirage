@@ -4,7 +4,7 @@ title: Visual design
 description: Stock libadwaita with Mirage's desert-amber accent, why amber, the screens at 360 px and on the desktop, the map markers.
 tags: [design, accent, adaptive, libadwaita]
 resource: ../mirage/style.css
-generated: { by: claude-code/2.1.357, at: 2026-12-23T10:01:00Z }
+generated: { by: claude-code/2.1.358, at: 2026-12-24T05:00:00Z }
 sources:
   - id: accents
     resource: ../../phosh-toolkit/docs/decisions/app-accent-colours.md
@@ -36,7 +36,7 @@ violet `#6741d9` (from Vestigia's design notes, 2026-11-16).
 | Screen | Narrow (≤ 600 sp) | Wide |
 |---|---|---|
 | Map (root) | Full-height map; a banner with Set Up while the host setup is missing; bottom bar with the status line, Enter Coordinates, Save Place and a wide Start/Stop button | Same, the bottom bar clamped to 600 px |
-| Setup | Pushed page led by the state as a headline (icon, `title-1` "Ready" / "Not Set Up" / "Folder Belongs to Another User", one `dimmed` line) with Check Again; then why, the "Only the Simulated Position" switch in a group of its own, "Set Up Once" (save the file, the commands with Copy), the undo file and command. Once ready, why, the switch and the steps fold behind a "Set Up Again" row (issue #51) | Same |
+| Setup | Pushed page led by the state as a headline (icon, `title-1` "Ready" / "Not Set Up" / "Folder Belongs to Another User", one dimmed line: the toolkit's `Headline`) with Check Again; then why, the "Only the Simulated Position" switch in a group of its own, "Set Up Once" (save the file, the commands with Copy), the undo file and command. Once ready, why, the switch and the steps fold behind a "Set Up Again" row (issue #51) | Same |
 | Saved places | Pushed page; tap to go there, delete with Undo | Same |
 | Tracks | Pushed page: Import Track File… (GPX or NMEA log), Draw a Route, saved tracks (length, duration); tap to select, delete with Undo | Same |
 | Map with a track | The track as an accent line, fitted; the playback bar replaces the point bar: name and Close, progress (seek) with time, speed drop-down, Loop toggle, a wide Play/Pause/Resume button, Stop | Same, clamped to 600 px |
