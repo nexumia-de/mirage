@@ -204,7 +204,7 @@ def test_setup_page_shows_the_command(window):
     from mirage.setup_page import SetupPage
     page = SetupPage(window)
     window.nav.push(page)
-    assert page.state_title.get_label() == "Ready"
+    assert page.headline.title == "Ready"
     assert window.nav.get_visible_page().get_tag() == "setup"
     assert host_setup.CONF_PATH in host_setup.install_command()
 
@@ -216,8 +216,8 @@ def test_setup_page_leads_with_the_state(window, tmp_path, monkeypatch):
     from mirage import host_setup
     from mirage.setup_page import SetupPage
     page = SetupPage(window)
-    assert page.state_title.has_css_class("title-1")
-    assert page.state_line.has_css_class("dimmed")
+    assert page.headline.line == \
+        "Apps receive the simulated position while you simulate one"
     intro, options, steps = page.step_groups
     assert not any(group.get_visible() for group in page.step_groups)
     assert page.again_group.get_visible()
@@ -229,9 +229,37 @@ def test_setup_page_leads_with_the_state(window, tmp_path, monkeypatch):
 
     monkeypatch.setattr(host_setup, "SOCKET_DIR", str(tmp_path / "missing"))
     page = SetupPage(window)
-    assert page.state_title.get_label() == "Not Set Up"
+    assert page.headline.title == "Not Set Up"
     assert all(group.get_visible() for group in page.step_groups)
     assert not page.again_group.get_visible()
+
+
+def test_check_again_updates_the_headline(window, tmp_path, monkeypatch):
+    from mirage import host_setup
+    from mirage.setup_page import SetupPage
+    page = SetupPage(window)
+    assert page.headline.title == "Ready"
+    monkeypatch.setattr(host_setup, "SOCKET_DIR", str(tmp_path / "missing"))
+    again = page.headline.get_last_child()
+    assert again.get_label() == "Check Again"
+    again.emit("clicked")
+    assert page.headline.title == "Not Set Up"
+    assert "steps below" in page.headline.line
+    assert not page.again_group.get_visible()
+
+
+def test_a_long_folder_never_widens_the_setup_page(window, monkeypatch):
+    """Issue #85: the path in the headline's line wraps anywhere."""
+    from gi.repository import Gtk
+    from mirage import host_setup, setup_page
+    state = host_setup.State.NOT_WRITABLE
+    monkeypatch.setitem(setup_page.STATE_LOOKS, state, (
+        *setup_page.STATE_LOOKS[state][:3],
+        f"/var/lib/{'mirage' * 20} belongs to another user"))
+    monkeypatch.setattr(window.map_page, "check_setup", lambda: state)
+    page = setup_page.SetupPage(window)
+    minimum, *_ = page.measure(Gtk.Orientation.HORIZONTAL, -1)
+    assert minimum <= 360
 
 
 def test_setup_file_is_written(window, tmp_path):

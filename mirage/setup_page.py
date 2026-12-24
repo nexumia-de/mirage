@@ -4,6 +4,7 @@ the setup is needed, a setup file to save and run with one short command
 and how to undo it. Once set up, the steps fold away behind Set Up
 Again (issue #51)."""
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk
+from phosh_toolkit.headline import Headline
 
 from mirage import host_setup
 
@@ -29,7 +30,7 @@ class SetupPage(Adw.NavigationPage):
         super().__init__(title="Host Setup", tag="setup")
         self.window = window
         page = Adw.PreferencesPage()
-        page.add(self._headline())
+        page.add(self._headline_group())
 
         # Setup steps: folded away behind Set Up Again once ready.
         self.again_group = Adw.PreferencesGroup()
@@ -103,27 +104,15 @@ class SetupPage(Adw.NavigationPage):
         self.set_child(view)
         self.refresh()
 
-    def _headline(self):
-        """Icon, `title-1` heading, one dimmed line and Check Again."""
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
-        self.state_icon = Gtk.Image(
-            pixel_size=64, margin_bottom=6,
-            accessible_role=Gtk.AccessibleRole.PRESENTATION)
-        self.state_title = Gtk.Label(
-            label="Checking…", wrap=True, justify=Gtk.Justification.CENTER,
-            accessible_role=Gtk.AccessibleRole.HEADING,
-            css_classes=["title-1"])
-        self.state_line = Gtk.Label(wrap=True,
-                                    justify=Gtk.Justification.CENTER,
-                                    css_classes=["dimmed"])
+    def _headline_group(self):
+        """The toolkit's state headline with Check Again below."""
+        self.headline = Headline()
         again = Gtk.Button(label="Check Again", halign=Gtk.Align.CENTER,
                            css_classes=["pill"], margin_top=6)
         again.connect("clicked", lambda *_: self.refresh())
-        for widget in (self.state_icon, self.state_title, self.state_line,
-                       again):
-            box.append(widget)
+        self.headline.append(again)
         group = Adw.PreferencesGroup()
-        group.add(box)
+        group.add(self.headline)
         return group
 
     def _show_steps(self, shown):
@@ -178,12 +167,6 @@ class SetupPage(Adw.NavigationPage):
 
     def refresh(self):
         state = self.window.map_page.check_setup()
-        icon, css, title, line = STATE_LOOKS[state]
-        for _, other, _, _ in STATE_LOOKS.values():
-            self.state_icon.remove_css_class(other)
-        self.state_icon.set_from_icon_name(icon)
-        self.state_icon.add_css_class(css)
-        self.state_title.set_label(title)
-        self.state_line.set_label(line)
+        self.headline.set_state(*STATE_LOOKS[state])
         self._show_steps(self._steps_shown
                          or state is not host_setup.State.READY)
