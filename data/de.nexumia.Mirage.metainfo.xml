@@ -57,30 +57,54 @@
   <screenshots>
     <screenshot type="default">
       <caption>Every location app on the phone sees the chosen position</caption>
-      <image>https://github.com/nexumia-de/mirage/releases/download/v1.1.0/position-phone-light.png</image>
+      <image>https://github.com/nexumia-de/mirage/releases/download/v1.2.0/position-phone-light.png</image>
     </screenshot>
     <screenshot>
       <caption>Every location app on the phone sees the chosen position</caption>
-      <image>https://github.com/nexumia-de/mirage/releases/download/v1.1.0/position-desktop-light.png</image>
+      <image>https://github.com/nexumia-de/mirage/releases/download/v1.2.0/position-desktop-light.png</image>
     </screenshot>
     <screenshot>
       <caption>A track played at its own pace for navigation tests</caption>
-      <image>https://github.com/nexumia-de/mirage/releases/download/v1.1.0/track-phone-light.png</image>
+      <image>https://github.com/nexumia-de/mirage/releases/download/v1.2.0/track-phone-light.png</image>
     </screenshot>
     <screenshot>
       <caption>A track played at its own pace for navigation tests</caption>
-      <image>https://github.com/nexumia-de/mirage/releases/download/v1.1.0/track-desktop-light.png</image>
+      <image>https://github.com/nexumia-de/mirage/releases/download/v1.2.0/track-desktop-light.png</image>
     </screenshot>
     <screenshot>
       <caption>Tracks imported from GPX files or drawn on the map</caption>
-      <image>https://github.com/nexumia-de/mirage/releases/download/v1.1.0/tracks-phone-light.png</image>
+      <image>https://github.com/nexumia-de/mirage/releases/download/v1.2.0/tracks-phone-light.png</image>
     </screenshot>
     <screenshot>
       <caption>Tracks imported from GPX files or drawn on the map</caption>
-      <image>https://github.com/nexumia-de/mirage/releases/download/v1.1.0/tracks-desktop-light.png</image>
+      <image>https://github.com/nexumia-de/mirage/releases/download/v1.2.0/tracks-desktop-light.png</image>
     </screenshot>
   </screenshots>
   <releases>
+    <release version="1.2.0" date="2026-12-27">
+      <description>
+        <ul>
+          <li>Drawn routes can follow roads: tap Follow Roads and choose by car, by bike or on foot.</li>
+          <li>Apps that read gpsd instead of the location service now get the simulated position too.</li>
+          <li>Search for a place or an address on the map and simulate it.</li>
+          <li>Recorded drives play back with their recorded signal loss and accuracy; Recorded Signal in Preferences turns this off.</li>
+          <li>After an update a message leads to what is new, and What's New in the main menu lists the latest changes.</li>
+          <li>The buttons in the bottom bar are plain buttons that fit the rest of the app.</li>
+          <li>The status line says in plain words whether apps receive the simulated position.</li>
+          <li>Host Setup starts with whether the setup is done and folds the steps away once it is.</li>
+          <li>Short hints on the Places, Tracks and Preferences pages and the coordinates dialog no longer end with a period.</li>
+          <li>Memory use no longer grows each time you open and close a page or dialog.</li>
+          <li>Memory use no longer grows each time you close and reopen the window while a simulation runs on.</li>
+          <li>The map no longer stays empty until you move it.</li>
+          <li>Names of places and tracks with “&amp;” or “&lt;” are shown in Saved Places and in messages.</li>
+          <li>Report a Problem no longer asks for the password of a locked keyring again with every typed letter.</li>
+          <li>Start and Play now say why the location socket could not be created instead of doing nothing.</li>
+          <li>The description in the software center now says what the app does instead of calling it empty.</li>
+          <li>Results appear even while the view keeps redrawing.</li>
+          <li>Undo after reopening Saved Places or Tracks shows the restored entry, and Delete no longer removes the wrong place.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.1.0" date="2026-12-07">
       <description>
         <ul>
