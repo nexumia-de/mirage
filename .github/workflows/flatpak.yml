@@ -10,13 +10,16 @@ jobs:
   flatpak:
     permissions:
       contents: write
-    uses: nexumia-de/phosh-toolkit/.github/workflows/flatpak.yml@f6b4e2d4914cda94eec267b3951dd0a341404e7a # v0.32.0
+    uses: nexumia-de/phosh-toolkit/.github/workflows/flatpak.yml@6d8db82dc3313078a6a6e1546c675c7fb68af199 # v0.33.0
     with:
       manifest: de.nexumia.Mirage.yml
       # Tags publish Location Simulator, every push to main publishes Location Simulator (Nightly);
       # nexumia-de/phosh-apps serves both (phosh-toolkit docs/flatpak-workflow.md).
       release: true
       nightly: true
+      # The tests also run inside the built Flatpak, on the GTK, libadwaita and
+      # Python users get (docs/dev-environment.md, "Tests in the runtime").
+      runtime-tests: require
       publish-repo: nexumia-de/phosh-apps
     secrets:
       PUBLISH_TOKEN: ${{ secrets.PUBLISH_TOKEN }}

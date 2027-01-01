@@ -1,9 +1,9 @@
 ---
 type: Playbook
 title: Development environment
-description: Commands that work in the cloud container, the Python that has PyGObject, what a new page, dialog or widget has to observe when it or the window closes, and the hosts the work needs.
+description: Commands that work in the cloud container, the tests in the shipped runtime, the Python that has PyGObject, what a new page, dialog or widget has to observe when it or the window closes, and the hosts the work needs.
 tags: [development, tests, hosts]
-generated: { by: claude-code/2.1.358, at: 2027-01-01T15:35:00Z }
+generated: { by: claude-code/2.1.358, at: 2027-01-01T16:45:00Z }
 ---
 
 # Setup
@@ -46,6 +46,25 @@ the shared package then comes from the sibling checkout
 ```sh
 ../phosh-toolkit/scripts/test-session.sh /usr/bin/python3.12 -m pytest
 ```
+
+# Tests in the runtime
+
+`scripts/check.sh` tests on Ubuntu's GTK 4.14, libadwaita 1.5 and Python
+3.12. The Flatpak ships GTK 4.24, libadwaita 1.10 and Python 3.14, so CI
+runs the same suite again inside the built Flatpak, on x86_64 and
+aarch64 (`runtime-tests: require` in `.github/workflows/flatpak.yml`); a
+failure there fails *Flatpak OK*. Here, with the app installed from a
+bundle of the same commit:
+
+```sh
+../phosh-toolkit/scripts/test-in-runtime.sh de.nexumia.Mirage
+```
+
+The nightly bundle (`de.nexumia.Mirage.Devel`, release `nightly`) works,
+too. Three tests are skipped there, because the runtime has neither the
+Python module `gps` nor `gpspipe`; `scripts/check.sh` runs the two with
+`gps`. Shared description:
+[tests in the shipped runtime](../../phosh-toolkit/docs/runtime-tests.md).
 
 # Closed pages and dialogs
 
@@ -92,6 +111,9 @@ page or dialog gets a line in its `USES` too.
 - `www.topografix.com`: the GPX 1.1 schema, to check
   [recorded signal](recorded-signal.md) against it. Blocked in the cloud
   container on 2026-12-22.
+- `dl.flathub.org`, `pypi.org` and `files.pythonhosted.org`: the GNOME
+  runtime and pytest for the [tests in the runtime](#tests-in-the-runtime).
+  Reachable from the cloud container on 2027-01-01.
 - `download.gnome.org`: libshumate's source, for a full flatpak-builder
   build. Blocked in the cloud container on 2027-01-01; without the
   `toolkit/flatpak/libshumate.yml` line in a copy of the manifest the
