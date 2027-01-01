@@ -3,7 +3,7 @@ type: Playbook
 title: Development environment
 description: Commands that work in the cloud container, the Python that has PyGObject, what a new page, dialog or widget has to observe when it or the window closes, and the hosts the work needs.
 tags: [development, tests, hosts]
-generated: { by: claude-code/2.1.357, at: 2026-12-23T20:06:00Z }
+generated: { by: claude-code/2.1.358, at: 2027-01-01T15:35:00Z }
 ---
 
 # Setup
@@ -92,3 +92,7 @@ page or dialog gets a line in its `USES` too.
 - `www.topografix.com`: the GPX 1.1 schema, to check
   [recorded signal](recorded-signal.md) against it. Blocked in the cloud
   container on 2026-12-22.
+- `download.gnome.org`: libshumate's source, for a full flatpak-builder
+  build. Blocked in the cloud container on 2027-01-01; without the
+  `toolkit/flatpak/libshumate.yml` line in a copy of the manifest the
+  other modules build there.
