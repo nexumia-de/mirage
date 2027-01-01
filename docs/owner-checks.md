@@ -49,3 +49,7 @@ named in the item.
 
 - [ ] After the first release: add `nexumia-de/mirage` to
   phosh-apps' `apps.txt`.
+
+# Required check "flatpak / Flatpak OK" (repository settings)
+
+- [ ] Re-import `.github/rulesets/main.json` (Settings → Rules → Rulesets → Import a ruleset, then delete the older ruleset for `main`), so `flatpak / Flatpak OK` replaces the three Flatpak job checks. (owner only: repository settings)
